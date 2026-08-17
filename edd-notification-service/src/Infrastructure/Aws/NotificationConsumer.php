@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Edd\NotificationService\Infrastructure\Aws;
 
 use AsyncAws\Sqs\SqsClient;
+use DateTimeImmutable;
 use Edd\NotificationService\Application\NotificationRepository;
+use Edd\NotificationService\Domain\Notification;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Infrastructure\Database\Transaction;
@@ -49,12 +51,12 @@ final class NotificationConsumer
                 }
 
                 $this->transaction->begin();
-                $this->notificationRepository->add(
+                $this->notificationRepository->add(new Notification(
                     $messageId,
                     $envelope->toArray(),
                     'received',
-                    (new \DateTimeImmutable())->format('c'),
-                );
+                    new DateTimeImmutable(),
+                ));
                 $this->idempotency->markProcessed($messageId, 'notification-service');
                 $this->transaction->commit();
 

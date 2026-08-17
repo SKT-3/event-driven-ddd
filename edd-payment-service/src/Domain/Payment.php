@@ -1,23 +1,44 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\PaymentService\Domain;
 
+use Doctrine\ORM\Mapping as ORM;
 use Edd\PaymentService\Domain\Events\PaymentCharged;
 use Edd\PaymentService\Domain\Events\PaymentFailed;
 use Edd\PaymentService\Domain\Events\PaymentRefunded;
 
+#[ORM\Entity]
+#[ORM\Table(name: 'payments')]
 final class Payment
 {
     /** @var array<object> */
     private array $events = [];
 
+    #[ORM\Id]
+    #[ORM\Column(type: 'string')]
+    public string $id;
+
+    #[ORM\Column(type: 'string', name: 'order_id')]
+    public string $orderId;
+
+    #[ORM\Column(type: 'float')]
+    public float $amount;
+
+    #[ORM\Column(enumType: PaymentStatus::class)]
+    public PaymentStatus $status;
+
     public function __construct(
-        public PaymentId $id,
-        public string $orderId,
-        public float $amount,
-        public PaymentStatus $status,
+        PaymentId $id,
+        string $orderId,
+        float $amount,
+        PaymentStatus $status,
     ) {
+        $this->id = $id->id;
+        $this->orderId = $orderId;
+        $this->amount = $amount;
+        $this->status = $status;
     }
 
     public static function charge(PaymentId $id, string $orderId, float $amount): self

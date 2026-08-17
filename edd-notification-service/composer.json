@@ -7,16 +7,18 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.4",
-        "edd/shared": "^1.0",
         "async-aws/core": "^1.0",
         "async-aws/sqs": "^1.0",
         "doctrine/dbal": "^4.2",
+        "doctrine/orm": "^3.6",
+        "edd/shared": "^1.0",
         "symfony/console": "7.2.*",
-        "symfony/framework-bundle": "7.2.*",
         "symfony/dotenv": "7.2.*",
+        "symfony/framework-bundle": "7.2.*",
+        "symfony/monolog-bundle": "^3.10",
         "symfony/runtime": "7.2.*",
-        "symfony/yaml": "7.2.*",
-        "symfony/monolog-bundle": "^3.10"
+        "symfony/var-exporter": "^7.4",
+        "symfony/yaml": "7.2.*"
     },
     "repositories": [
         {

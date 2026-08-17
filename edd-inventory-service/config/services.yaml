@@ -13,16 +13,20 @@ services:
             - '../src/Kernel.php'
             - '../src/Domain/'
 
-    Doctrine\DBAL\Connection:
-        factory: ['Edd\Shared\Infrastructure\Database\ConnectionFactory', 'create']
+    Doctrine\ORM\EntityManager:
+        factory: ['Edd\Shared\Infrastructure\Database\EntityManagerFactory', 'create']
         arguments:
             $url: '%env(resolve:DATABASE_URL)%'
+            $entityPaths: ['%kernel.project_dir%/src/Domain']
+
+    Doctrine\DBAL\Connection:
+        factory: ['@Doctrine\ORM\EntityManager', 'getConnection']
 
     Edd\Shared\Infrastructure\Database\Transaction:
-        class: Edd\Shared\Infrastructure\Database\DbalTransaction
+        class: Edd\Shared\Infrastructure\Database\EntityManagerTransaction
 
     Edd\InventoryService\Domain\ReservationRepository:
-        alias: Edd\InventoryService\Infrastructure\Database\DbalReservationRepository
+        alias: Edd\InventoryService\Infrastructure\Database\DoctrineReservationRepository
 
     AsyncAws\Sqs\SqsClient:
         factory: ['Edd\InventoryService\Infrastructure\Aws\AwsFactory', 'createSqsClient']

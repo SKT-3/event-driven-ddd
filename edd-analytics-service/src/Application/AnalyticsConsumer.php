@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Edd\AnalyticsService\Application;
 
 use AsyncAws\Sqs\SqsClient;
+use DateTimeImmutable;
+use Edd\AnalyticsService\Domain\AnalyticsEvent;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Infrastructure\Database\Transaction;
@@ -50,13 +52,13 @@ final class AnalyticsConsumer
                 }
 
                 $this->transaction->begin();
-                $this->analyticsEventRepository->add(
+                $this->analyticsEventRepository->add(new AnalyticsEvent(
                     $messageId,
                     $source,
                     $detailType,
                     $detail,
-                    (new \DateTimeImmutable())->format('c'),
-                );
+                    new DateTimeImmutable(),
+                ));
                 $this->idempotency->markProcessed($messageId, self::CONSUMER_NAME);
                 $this->transaction->commit();
 

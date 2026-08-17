@@ -45,7 +45,7 @@ final class ReserveInventoryHandler
 
             $this->transaction->commit();
 
-            return $reservation->id->id;
+            return $reservation->id;
         } catch (\Throwable $e) {
             $this->transaction->rollBack();
             throw $e;

@@ -11,19 +11,24 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+            - '../src/Domain/'
             - '../src/Application/NotificationRepository.php'
             - '../src/Infrastructure/Aws/NotificationConsumer.php'
 
-    Doctrine\DBAL\Connection:
-        factory: ['Edd\Shared\Infrastructure\Database\ConnectionFactory', 'create']
+    Doctrine\ORM\EntityManager:
+        factory: ['Edd\Shared\Infrastructure\Database\EntityManagerFactory', 'create']
         arguments:
             $url: '%env(resolve:DATABASE_URL)%'
+            $entityPaths: ['%kernel.project_dir%/src/Domain']
+
+    Doctrine\DBAL\Connection:
+        factory: ['@Doctrine\ORM\EntityManager', 'getConnection']
 
     Edd\Shared\Infrastructure\Database\Transaction:
-        class: Edd\Shared\Infrastructure\Database\DbalTransaction
+        class: Edd\Shared\Infrastructure\Database\EntityManagerTransaction
 
     Edd\NotificationService\Application\NotificationRepository:
-        alias: Edd\NotificationService\Infrastructure\Database\DbalNotificationRepository
+        alias: Edd\NotificationService\Infrastructure\Database\DoctrineNotificationRepository
 
     Edd\NotificationService\Infrastructure\Aws\NotificationConsumer:
         arguments:
