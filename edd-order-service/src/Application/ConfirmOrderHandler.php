@@ -32,7 +32,7 @@ final class ConfirmOrderHandler
 
             $order->confirm();
 
-            $this->orderRepository->save($order);
+            $this->orderRepository->update($order);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($order->releaseEvents() as $event) {

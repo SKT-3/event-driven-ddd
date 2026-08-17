@@ -50,7 +50,7 @@ final class AnalyticsConsumer
                 }
 
                 $this->transaction->begin();
-                $this->analyticsEventRepository->save(
+                $this->analyticsEventRepository->add(
                     $messageId,
                     $source,
                     $detailType,

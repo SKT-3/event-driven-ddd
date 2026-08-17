@@ -27,7 +27,7 @@ final class PlaceOrderHandler
             $id = OrderId::generate();
             $order = Order::place($id, $command->customerId, $command->productId, $command->quantity, $command->amount);
 
-            $this->orderRepository->save($order);
+            $this->orderRepository->add($order);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($order->releaseEvents() as $event) {

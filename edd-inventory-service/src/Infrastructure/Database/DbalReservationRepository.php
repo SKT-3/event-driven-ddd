@@ -36,22 +36,24 @@ final class DbalReservationRepository implements ReservationRepository
         );
     }
 
-    public function save(Reservation $reservation): void
+    public function add(Reservation $reservation): void
     {
-        $data = [
+        $this->connection->insert('reservations', [
             'id' => $reservation->id->id,
             'order_id' => $reservation->orderId,
             'product_id' => $reservation->productId,
             'quantity' => $reservation->quantity,
             'status' => $reservation->status->value,
-        ];
+        ]);
+    }
 
-        $exists = $this->connection->fetchOne('SELECT 1 FROM reservations WHERE id = ?', [$reservation->id->id]);
-
-        if ($exists) {
-            $this->connection->update('reservations', $data, ['id' => $reservation->id->id]);
-        } else {
-            $this->connection->insert('reservations', $data);
-        }
+    public function update(Reservation $reservation): void
+    {
+        $this->connection->update('reservations', [
+            'order_id' => $reservation->orderId,
+            'product_id' => $reservation->productId,
+            'quantity' => $reservation->quantity,
+            'status' => $reservation->status->value,
+        ], ['id' => $reservation->id->id]);
     }
 }

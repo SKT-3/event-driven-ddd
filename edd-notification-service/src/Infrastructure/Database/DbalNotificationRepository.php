@@ -13,7 +13,7 @@ final class DbalNotificationRepository implements NotificationRepository
     {
     }
 
-    public function save(string $messageId, array $content, string $status, string $createdAt): void
+    public function add(string $messageId, array $content, string $status, string $createdAt): void
     {
         $this->connection->insert('notifications', [
             'id' => $messageId,

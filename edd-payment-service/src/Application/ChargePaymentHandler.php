@@ -36,7 +36,7 @@ final class ChargePaymentHandler
                 $payment = Payment::charge($id, $command->orderId, $command->amount);
             }
 
-            $this->paymentRepository->save($payment);
+            $this->paymentRepository->add($payment);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($payment->releaseEvents() as $event) {

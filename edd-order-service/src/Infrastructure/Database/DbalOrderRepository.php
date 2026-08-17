@@ -37,23 +37,26 @@ final class DbalOrderRepository implements OrderRepository
         );
     }
 
-    public function save(Order $order): void
+    public function add(Order $order): void
     {
-        $data = [
+        $this->connection->insert('orders', [
             'id' => $order->id->id,
             'customer_id' => $order->customerId,
             'product_id' => $order->productId,
             'quantity' => $order->quantity,
             'amount' => $order->amount,
             'status' => $order->status->value,
-        ];
+        ]);
+    }
 
-        $exists = $this->connection->fetchOne('SELECT 1 FROM orders WHERE id = ?', [$order->id->id]);
-
-        if ($exists) {
-            $this->connection->update('orders', $data, ['id' => $order->id->id]);
-        } else {
-            $this->connection->insert('orders', $data);
-        }
+    public function update(Order $order): void
+    {
+        $this->connection->update('orders', [
+            'customer_id' => $order->customerId,
+            'product_id' => $order->productId,
+            'quantity' => $order->quantity,
+            'amount' => $order->amount,
+            'status' => $order->status->value,
+        ], ['id' => $order->id->id]);
     }
 }

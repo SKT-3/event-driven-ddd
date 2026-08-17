@@ -32,7 +32,7 @@ final class CancelOrderHandler
 
             $order->cancel($command->reason);
 
-            $this->orderRepository->save($order);
+            $this->orderRepository->update($order);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($order->releaseEvents() as $event) {

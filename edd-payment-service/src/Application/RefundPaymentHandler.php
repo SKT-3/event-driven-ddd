@@ -31,7 +31,7 @@ final class RefundPaymentHandler
 
             $payment->refund();
 
-            $this->paymentRepository->save($payment);
+            $this->paymentRepository->update($payment);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($payment->releaseEvents() as $event) {

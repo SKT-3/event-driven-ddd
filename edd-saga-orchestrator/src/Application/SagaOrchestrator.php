@@ -35,7 +35,7 @@ final class SagaOrchestrator
 
         $this->transaction->begin();
         try {
-            $this->repository->save($state);
+            $this->repository->add($state);
             $this->outbox->append(new SagaCommand(
                 $sagaId,
                 'ReserveInventory',
@@ -158,7 +158,7 @@ final class SagaOrchestrator
 
             $state->version++;
             $action($state);
-            $this->repository->save($state);
+            $this->repository->update($state);
 
             $this->transaction->commit();
         } catch (\Throwable $e) {

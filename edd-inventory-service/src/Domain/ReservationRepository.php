@@ -6,7 +6,9 @@ namespace Edd\InventoryService\Domain;
 
 interface ReservationRepository
 {
-    public function save(Reservation $reservation): void;
+    public function add(Reservation $reservation): void;
+
+    public function update(Reservation $reservation): void;
 
     public function findByOrderId(string $orderId): ?Reservation;
 }

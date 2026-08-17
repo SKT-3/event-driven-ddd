@@ -9,5 +9,5 @@ interface NotificationRepository
     /**
      * @param array<string, mixed> $content
      */
-    public function save(string $messageId, array $content, string $status, string $createdAt): void;
+    public function add(string $messageId, array $content, string $status, string $createdAt): void;
 }

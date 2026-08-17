@@ -6,7 +6,9 @@ namespace Edd\OrderService\Domain;
 
 interface OrderRepository
 {
-    public function save(Order $order): void;
+    public function add(Order $order): void;
+
+    public function update(Order $order): void;
 
     public function findById(OrderId $id): ?Order;
 }

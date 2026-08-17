@@ -49,7 +49,7 @@ final class NotificationConsumer
                 }
 
                 $this->transaction->begin();
-                $this->notificationRepository->save(
+                $this->notificationRepository->add(
                     $messageId,
                     $envelope->toArray(),
                     'received',

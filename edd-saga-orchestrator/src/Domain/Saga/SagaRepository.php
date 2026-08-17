@@ -8,7 +8,9 @@ use Edd\Shared\SagaState;
 
 interface SagaRepository
 {
-    public function save(SagaState $state): void;
+    public function add(SagaState $state): void;
+
+    public function update(SagaState $state): void;
 
     public function findByOrderId(string $orderId): ?SagaState;
 }

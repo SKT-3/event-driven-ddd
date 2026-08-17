@@ -36,7 +36,7 @@ final class ReserveInventoryHandler
                 $reservation = Reservation::reserve($id, $command->orderId, $command->productId, $command->quantity);
             }
 
-            $this->reservationRepository->save($reservation);
+            $this->reservationRepository->add($reservation);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($reservation->releaseEvents() as $event) {

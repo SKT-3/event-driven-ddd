@@ -9,5 +9,5 @@ interface AnalyticsEventRepository
     /**
      * @param array<string, mixed> $payload
      */
-    public function save(string $messageId, string $source, string $detailType, array $payload, string $createdAt): void;
+    public function add(string $messageId, string $source, string $detailType, array $payload, string $createdAt): void;
 }

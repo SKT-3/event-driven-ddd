@@ -31,7 +31,7 @@ final class ReleaseInventoryHandler
 
             $reservation->release();
 
-            $this->reservationRepository->save($reservation);
+            $this->reservationRepository->update($reservation);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($reservation->releaseEvents() as $event) {

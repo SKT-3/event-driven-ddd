@@ -6,7 +6,9 @@ namespace Edd\PaymentService\Domain;
 
 interface PaymentRepository
 {
-    public function save(Payment $payment): void;
+    public function add(Payment $payment): void;
+
+    public function update(Payment $payment): void;
 
     public function findByOrderId(string $orderId): ?Payment;
 }

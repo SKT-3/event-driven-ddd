@@ -35,21 +35,22 @@ final class DbalPaymentRepository implements PaymentRepository
         );
     }
 
-    public function save(Payment $payment): void
+    public function add(Payment $payment): void
     {
-        $data = [
+        $this->connection->insert('payments', [
             'id' => $payment->id->id,
             'order_id' => $payment->orderId,
             'amount' => $payment->amount,
             'status' => $payment->status->value,
-        ];
+        ]);
+    }
 
-        $exists = $this->connection->fetchOne('SELECT 1 FROM payments WHERE id = ?', [$payment->id->id]);
-
-        if ($exists) {
-            $this->connection->update('payments', $data, ['id' => $payment->id->id]);
-        } else {
-            $this->connection->insert('payments', $data);
-        }
+    public function update(Payment $payment): void
+    {
+        $this->connection->update('payments', [
+            'order_id' => $payment->orderId,
+            'amount' => $payment->amount,
+            'status' => $payment->status->value,
+        ], ['id' => $payment->id->id]);
     }
 }

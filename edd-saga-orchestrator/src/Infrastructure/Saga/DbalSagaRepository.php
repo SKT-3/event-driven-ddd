@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Infrastructure\Saga;
@@ -14,28 +15,28 @@ final class DbalSagaRepository implements SagaRepository
     {
     }
 
-    public function save(SagaState $state): void
+    public function add(SagaState $state): void
     {
-        $exists = $this->connection->fetchOne(
-            'SELECT 1 FROM saga WHERE id = ?',
-            [$state->sagaId]
-        );
+        $this->connection->insert('saga', [
+            'id' => $state->sagaId,
+            'aggregate_id' => $state->aggregateId,
+            'status' => $state->status->value,
+            'context' => json_encode($state->context, JSON_THROW_ON_ERROR),
+            'version' => $state->version,
+            'created_at' => (new \DateTimeImmutable())->format('c'),
+            'updated_at' => (new \DateTimeImmutable())->format('c'),
+        ]);
+    }
 
-        $data = [
+    public function update(SagaState $state): void
+    {
+        $this->connection->update('saga', [
             'aggregate_id' => $state->aggregateId,
             'status' => $state->status->value,
             'context' => json_encode($state->context, JSON_THROW_ON_ERROR),
             'version' => $state->version,
             'updated_at' => (new \DateTimeImmutable())->format('c'),
-        ];
-
-        if ($exists) {
-            $this->connection->update('saga', $data, ['id' => $state->sagaId]);
-        } else {
-            $data['id'] = $state->sagaId;
-            $data['created_at'] = (new \DateTimeImmutable())->format('c');
-            $this->connection->insert('saga', $data);
-        }
+        ], ['id' => $state->sagaId]);
     }
 
     public function findByOrderId(string $orderId): ?SagaState
