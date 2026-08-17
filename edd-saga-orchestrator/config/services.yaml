@@ -1,0 +1,40 @@
+parameters:
+    locale: 'en'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    Edd\SagaOrchestrator\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+
+    Doctrine\DBAL\Connection:
+        factory: ['Edd\SagaOrchestrator\Infrastructure\Database\ConnectionFactory', 'create']
+        arguments:
+            $url: '%env(resolve:DATABASE_URL)%'
+
+    AsyncAws\Sqs\SqsClient:
+        factory: ['Edd\SagaOrchestrator\Infrastructure\Aws\AwsFactory', 'createSqsClient']
+        arguments:
+            $endpoint: '%env(AWS_ENDPOINT)%'
+            $region: '%env(AWS_REGION)%'
+            $key: '%env(AWS_ACCESS_KEY_ID)%'
+            $secret: '%env(AWS_SECRET_ACCESS_KEY)%'
+
+    Edd\SagaOrchestrator\Infrastructure\Saga\SagaConsumer:
+        arguments:
+            $commandsQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(SAGA_COMMANDS_QUEUE)%'
+            $repliesQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(SAGA_REPLIES_QUEUE)%'
+
+    Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandRelay:
+        arguments:
+            $inventoryQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(INVENTORY_COMMANDS_QUEUE)%'
+            $paymentQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(PAYMENT_COMMANDS_QUEUE)%'
+            $orderQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(ORDER_COMMANDS_QUEUE)%'
+
+    Edd\Shared\IdempotencyStoreInterface:
+        alias: Edd\SagaOrchestrator\Infrastructure\Idempotency\DbalIdempotencyStore

@@ -1,0 +1,57 @@
+services:
+  localstack:
+    image: localstack/localstack:3.7
+    container_name: edd-localstack
+    ports:
+      - "4566:4566"
+      - "4510-4559:4510-4559"
+    environment:
+      - SERVICES=sqs,sns,events,cloudwatch,logs
+      - DEBUG=1
+      - PERSISTENCE=1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - "./localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: edd-postgres
+    environment:
+      POSTGRES_USER: edd
+      POSTGRES_PASSWORD: edd
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edd"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile.php
+    container_name: edd-php
+    environment:
+      - AWS_ENDPOINT=http://localstack:4566
+    volumes:
+      - "..:/workspace"
+    working_dir: /workspace
+    command: ["tail", "-f", "/dev/null"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

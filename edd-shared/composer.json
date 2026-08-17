@@ -1,0 +1,29 @@
+{
+    "name": "edd/shared",
+    "description": "Shared kernel for event-driven DDD demo",
+    "type": "library",
+    "license": "proprietary",
+    "version": "1.0.0",
+    "minimum-stability": "stable",
+    "require": {
+        "php": ">=8.4",
+        "ramsey/uuid": "^4.9"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^1.12",
+        "phpunit/phpunit": "^11.5"
+    },
+    "scripts": {
+        "phpstan": "phpstan analyse -c phpstan.neon --no-progress"
+    },
+    "autoload": {
+        "psr-4": {
+            "Edd\\Shared\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Edd\\Shared\\Tests\\": "tests/"
+        }
+    }
+}

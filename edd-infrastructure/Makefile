@@ -1,0 +1,42 @@
+.PHONY: up down init logs ps health test-queues test-happy test-fail phpstan lint
+
+up:
+	docker-compose up -d
+
+down:
+	docker-compose down -v
+
+init:
+	docker exec edd-localstack /etc/localstack/init/ready.d/init-aws.sh
+
+logs:
+	docker-compose logs -f
+
+ps:
+	docker-compose ps
+
+health:
+	docker-compose ps
+
+docker exec edd-postgres pg_isready -U edd >/dev/null 2>&1 && echo "postgres: ok" || echo "postgres: not ready"
+	curl -fs http://127.0.0.1:4566/_localstack/health >/dev/null 2>&1 && echo "localstack: ok" || echo "localstack: not ready"
+
+test-queues:
+	docker exec edd-localstack awslocal sqs list-queues
+
+test-happy:
+	docker exec edd-php sh /workspace/edd-infrastructure/happy.sh
+
+test-fail:
+	docker exec edd-php sh /workspace/edd-infrastructure/fail.sh
+
+phpstan:
+	docker exec edd-php /workspace/edd-order-service/vendor/bin/phpstan analyse \
+		-c /workspace/edd-shared/phpstan.neon --no-progress
+	docker exec edd-php /workspace/edd-order-service/vendor/bin/phpstan analyse \
+		-c /workspace/edd-order-service/phpstan.neon --no-progress
+	docker exec edd-php sh -c 'cd /workspace/edd-inventory-service && /workspace/edd-order-service/vendor/bin/phpstan analyse -c phpstan.neon --no-progress'
+	docker exec edd-php sh -c 'cd /workspace/edd-payment-service && /workspace/edd-order-service/vendor/bin/phpstan analyse -c phpstan.neon --no-progress'
+	docker exec edd-php sh -c 'cd /workspace/edd-saga-orchestrator && /workspace/edd-order-service/vendor/bin/phpstan analyse -c phpstan.neon --no-progress'
+	docker exec edd-php sh -c 'cd /workspace/edd-notification-service && /workspace/edd-order-service/vendor/bin/phpstan analyse -c phpstan.neon --no-progress'
+	docker exec edd-php sh -c 'cd /workspace/edd-analytics-service && /workspace/edd-order-service/vendor/bin/phpstan analyse -c phpstan.neon --no-progress'

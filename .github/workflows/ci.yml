@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start Docker infrastructure
+        working-directory: edd-infrastructure
+        run: make up
+
+      - name: Provision LocalStack resources
+        working-directory: edd-infrastructure
+        run: make init
+
+      - name: Install PHP dependencies
+        run: |
+          docker exec edd-php composer install -d /workspace/edd-shared --no-interaction
+          docker exec edd-php composer install -d /workspace/edd-order-service --no-interaction
+          docker exec edd-php composer install -d /workspace/edd-inventory-service --no-interaction
+          docker exec edd-php composer install -d /workspace/edd-payment-service --no-interaction
+          docker exec edd-php composer install -d /workspace/edd-saga-orchestrator --no-interaction
+          docker exec edd-php composer install -d /workspace/edd-notification-service --no-interaction
+          docker exec edd-php composer install -d /workspace/edd-analytics-service --no-interaction
+
+      - name: Run PHPStan
+        working-directory: edd-infrastructure
+        run: make phpstan
+
+      - name: End-to-end happy path
+        working-directory: edd-infrastructure
+        run: make test-happy
+
+      - name: End-to-end failure / compensation path
+        working-directory: edd-infrastructure
+        run: make test-fail

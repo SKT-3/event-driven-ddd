@@ -1,0 +1,40 @@
+parameters:
+    locale: 'en'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    Edd\InventoryService\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+
+    Doctrine\DBAL\Connection:
+        factory: ['Edd\InventoryService\Infrastructure\Database\ConnectionFactory', 'create']
+        arguments:
+            $url: '%env(resolve:DATABASE_URL)%'
+
+    AsyncAws\Sqs\SqsClient:
+        factory: ['Edd\InventoryService\Infrastructure\Aws\AwsFactory', 'createSqsClient']
+        arguments:
+            $endpoint: '%env(AWS_ENDPOINT)%'
+            $region: '%env(AWS_REGION)%'
+            $key: '%env(AWS_ACCESS_KEY_ID)%'
+            $secret: '%env(AWS_SECRET_ACCESS_KEY)%'
+
+    Edd\InventoryService\Infrastructure\Outbox\OutboxRelay:
+        arguments:
+            $repliesQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(INVENTORY_REPLIES_QUEUE)%'
+
+    Edd\InventoryService\Infrastructure\Aws\CommandConsumer:
+        arguments:
+            $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(INVENTORY_COMMANDS_QUEUE)%'
+
+    Edd\Shared\IdempotencyStoreInterface:
+        alias: Edd\InventoryService\Infrastructure\Idempotency\DbalIdempotencyStore
+
+    Edd\Shared\SchemaRegistry:
+        class: Edd\InventoryService\Infrastructure\Schema\InventorySchemaRegistry

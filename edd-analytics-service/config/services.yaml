@@ -1,0 +1,33 @@
+parameters:
+    locale: 'en'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    Edd\AnalyticsService\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+
+    Doctrine\DBAL\Connection:
+        factory: ['Edd\AnalyticsService\Infrastructure\Database\ConnectionFactory', 'create']
+        arguments:
+            $url: '%env(resolve:DATABASE_URL)%'
+
+    AsyncAws\Sqs\SqsClient:
+        factory: ['Edd\AnalyticsService\Infrastructure\Aws\AwsFactory', 'createSqsClient']
+        arguments:
+            $endpoint: '%env(AWS_ENDPOINT)%'
+            $region: '%env(AWS_REGION)%'
+            $key: '%env(AWS_ACCESS_KEY_ID)%'
+            $secret: '%env(AWS_SECRET_ACCESS_KEY)%'
+
+    Edd\AnalyticsService\Application\AnalyticsConsumer:
+        arguments:
+            $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(ANALYTICS_QUEUE)%'
+
+    Edd\Shared\IdempotencyStoreInterface:
+        alias: Edd\AnalyticsService\Infrastructure\Idempotency\DbalIdempotencyStore

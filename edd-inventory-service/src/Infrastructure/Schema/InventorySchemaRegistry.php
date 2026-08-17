@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+
+namespace Edd\InventoryService\Infrastructure\Schema;
+
+use Edd\Shared\Schema;
+use Edd\Shared\SchemaRegistry;
+
+final class InventorySchemaRegistry extends SchemaRegistry
+{
+    public function __construct()
+    {
+        $this->register(new Schema('InventoryReserved', '1.0', [
+            'orderId' => 'string',
+            'productId' => 'string',
+            'quantity' => 'int',
+            'reservationId' => 'string',
+        ]));
+
+        $this->register(new Schema('InventoryReservationFailed', '1.0', [
+            'orderId' => 'string',
+            'productId' => 'string',
+            'quantity' => 'int',
+            'reason' => 'string',
+        ]));
+
+        $this->register(new Schema('InventoryReleased', '1.0', [
+            'orderId' => 'string',
+            'productId' => 'string',
+            'quantity' => 'int',
+            'reservationId' => 'string',
+        ]));
+    }
+}
