@@ -6,8 +6,9 @@ namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 use Doctrine\DBAL\Connection;
 use Edd\Shared\SagaState;
 use Edd\Shared\SagaStatus;
+use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
 
-final class SagaRepository
+final class DbalSagaRepository implements SagaRepository
 {
     public function __construct(private Connection $connection)
     {

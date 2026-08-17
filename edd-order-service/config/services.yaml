@@ -11,11 +11,18 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+            - '../src/Domain/'
 
     Doctrine\DBAL\Connection:
-        factory: ['Edd\OrderService\Infrastructure\Database\ConnectionFactory', 'create']
+        factory: ['Edd\Shared\Infrastructure\Database\ConnectionFactory', 'create']
         arguments:
             $url: '%env(resolve:DATABASE_URL)%'
+
+    Edd\Shared\Infrastructure\Database\Transaction:
+        class: Edd\Shared\Infrastructure\Database\DbalTransaction
+
+    Edd\OrderService\Domain\OrderRepository:
+        alias: Edd\OrderService\Infrastructure\Database\DbalOrderRepository
 
     AsyncAws\Sns\SnsClient:
         factory: ['Edd\OrderService\Infrastructure\Aws\AwsFactory', 'createSnsClient']

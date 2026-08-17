@@ -1,25 +1,28 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\PaymentService\Application;
 
-use Doctrine\DBAL\Connection;
 use Edd\PaymentService\Domain\Payment;
 use Edd\PaymentService\Domain\PaymentId;
+use Edd\PaymentService\Domain\PaymentRepository;
 use Edd\PaymentService\Infrastructure\Outbox\Outbox;
 use Edd\Shared\CorrelationId;
+use Edd\Shared\Infrastructure\Database\Transaction;
 
 final class ChargePaymentHandler
 {
     public function __construct(
-        private Connection $connection,
+        private PaymentRepository $paymentRepository,
+        private Transaction $transaction,
         private Outbox $outbox,
     ) {
     }
 
     public function handle(ChargePayment $command): string
     {
-        $this->connection->beginTransaction();
+        $this->transaction->begin();
         try {
             $id = PaymentId::generate();
 
@@ -29,36 +32,22 @@ final class ChargePaymentHandler
                     : 'Order flagged for failure';
 
                 $payment = Payment::fail($id, $command->orderId, $reason);
-
-                $correlationId = new CorrelationId($command->correlationId);
-                foreach ($payment->releaseEvents() as $event) {
-                    $this->outbox->append($event, $correlationId);
-                }
-
-                $this->connection->commit();
-
-                return $id->id;
+            } else {
+                $payment = Payment::charge($id, $command->orderId, $command->amount);
             }
 
-            $payment = Payment::charge($id, $command->orderId, $command->amount);
-
-            $this->connection->insert('payments', [
-                'id' => $payment->id->id,
-                'order_id' => $payment->orderId,
-                'amount' => $payment->amount,
-                'status' => $payment->status->value,
-            ]);
+            $this->paymentRepository->save($payment);
 
             $correlationId = new CorrelationId($command->correlationId);
             foreach ($payment->releaseEvents() as $event) {
                 $this->outbox->append($event, $correlationId);
             }
 
-            $this->connection->commit();
+            $this->transaction->commit();
 
             return $id->id;
         } catch (\Throwable $e) {
-            $this->connection->rollBack();
+            $this->transaction->rollBack();
             throw $e;
         }
     }

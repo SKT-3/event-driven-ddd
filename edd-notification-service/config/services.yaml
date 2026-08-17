@@ -11,11 +11,23 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+            - '../src/Application/NotificationRepository.php'
+            - '../src/Infrastructure/Aws/NotificationConsumer.php'
 
     Doctrine\DBAL\Connection:
-        factory: ['Edd\NotificationService\Infrastructure\Database\ConnectionFactory', 'create']
+        factory: ['Edd\Shared\Infrastructure\Database\ConnectionFactory', 'create']
         arguments:
             $url: '%env(resolve:DATABASE_URL)%'
+
+    Edd\Shared\Infrastructure\Database\Transaction:
+        class: Edd\Shared\Infrastructure\Database\DbalTransaction
+
+    Edd\NotificationService\Application\NotificationRepository:
+        alias: Edd\NotificationService\Infrastructure\Database\DbalNotificationRepository
+
+    Edd\NotificationService\Infrastructure\Aws\NotificationConsumer:
+        arguments:
+            $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(NOTIFICATION_QUEUE)%'
 
     AsyncAws\Sqs\SqsClient:
         factory: ['Edd\NotificationService\Infrastructure\Aws\AwsFactory', 'createSqsClient']
@@ -24,10 +36,6 @@ services:
             $region: '%env(AWS_REGION)%'
             $key: '%env(AWS_ACCESS_KEY_ID)%'
             $secret: '%env(AWS_SECRET_ACCESS_KEY)%'
-
-    Edd\NotificationService\Infrastructure\Aws\NotificationConsumer:
-        arguments:
-            $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(NOTIFICATION_QUEUE)%'
 
     Edd\Shared\IdempotencyStoreInterface:
         alias: Edd\NotificationService\Infrastructure\Idempotency\DbalIdempotencyStore

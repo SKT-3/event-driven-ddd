@@ -1,21 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Application;
 
-use Doctrine\DBAL\Connection;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\SagaCommand;
 use Edd\Shared\SagaState;
 use Edd\Shared\SagaStatus;
 use Edd\SagaOrchestrator\Domain\Exception\SagaNotFoundException;
+use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
 use Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandOutbox;
-use Edd\SagaOrchestrator\Infrastructure\Saga\SagaRepository;
+use Edd\Shared\Infrastructure\Database\Transaction;
 
 final class SagaOrchestrator
 {
     public function __construct(
-        private Connection $connection,
+        private Transaction $transaction,
         private SagaRepository $repository,
         private SagaCommandOutbox $outbox,
     ) {
@@ -32,7 +33,7 @@ final class SagaOrchestrator
             1,
         );
 
-        $this->connection->beginTransaction();
+        $this->transaction->begin();
         try {
             $this->repository->save($state);
             $this->outbox->append(new SagaCommand(
@@ -45,9 +46,9 @@ final class SagaOrchestrator
                 ],
                 $correlationId,
             ), $correlationId);
-            $this->connection->commit();
+            $this->transaction->commit();
         } catch (\Throwable $e) {
-            $this->connection->rollBack();
+            $this->transaction->rollBack();
             throw $e;
         }
     }
@@ -147,7 +148,7 @@ final class SagaOrchestrator
 
     private function transition(string $orderId, \Closure $action): void
     {
-        $this->connection->beginTransaction();
+        $this->transaction->begin();
         try {
             $state = $this->repository->findByOrderId($orderId);
 
@@ -159,9 +160,9 @@ final class SagaOrchestrator
             $action($state);
             $this->repository->save($state);
 
-            $this->connection->commit();
+            $this->transaction->commit();
         } catch (\Throwable $e) {
-            $this->connection->rollBack();
+            $this->transaction->rollBack();
             throw $e;
         }
     }

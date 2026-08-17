@@ -11,11 +11,18 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+            - '../src/Domain/'
 
     Doctrine\DBAL\Connection:
-        factory: ['Edd\SagaOrchestrator\Infrastructure\Database\ConnectionFactory', 'create']
+        factory: ['Edd\Shared\Infrastructure\Database\ConnectionFactory', 'create']
         arguments:
             $url: '%env(resolve:DATABASE_URL)%'
+
+    Edd\Shared\Infrastructure\Database\Transaction:
+        class: Edd\Shared\Infrastructure\Database\DbalTransaction
+
+    Edd\SagaOrchestrator\Domain\Saga\SagaRepository:
+        alias: Edd\SagaOrchestrator\Infrastructure\Saga\DbalSagaRepository
 
     AsyncAws\Sqs\SqsClient:
         factory: ['Edd\SagaOrchestrator\Infrastructure\Aws\AwsFactory', 'createSqsClient']

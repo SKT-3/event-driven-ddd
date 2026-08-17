@@ -1,12 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\AnalyticsService\Application;
 
 use AsyncAws\Sqs\SqsClient;
-use Doctrine\DBAL\Connection;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
+use Edd\Shared\Infrastructure\Database\Transaction;
 
 final class AnalyticsConsumer
 {
@@ -16,7 +17,8 @@ final class AnalyticsConsumer
         private SqsClient $sqs,
         private string $queueUrl,
         private IdempotencyStoreInterface $idempotency,
-        private Connection $connection,
+        private AnalyticsEventRepository $analyticsEventRepository,
+        private Transaction $transaction,
     ) {
     }
 
@@ -47,18 +49,21 @@ final class AnalyticsConsumer
                     continue;
                 }
 
-                $this->connection->insert('analytics_events', [
-                    'id' => $messageId,
-                    'source' => $source,
-                    'detail_type' => $detailType,
-                    'payload' => json_encode($detail, JSON_THROW_ON_ERROR),
-                    'created_at' => (new \DateTimeImmutable())->format('c'),
-                ]);
-
+                $this->transaction->begin();
+                $this->analyticsEventRepository->save(
+                    $messageId,
+                    $source,
+                    $detailType,
+                    $detail,
+                    (new \DateTimeImmutable())->format('c'),
+                );
                 $this->idempotency->markProcessed($messageId, self::CONSUMER_NAME);
+                $this->transaction->commit();
+
                 $this->delete($message->getReceiptHandle());
                 $count++;
             } catch (\Throwable $e) {
+                $this->transaction->rollBack();
                 throw $e;
             }
         }

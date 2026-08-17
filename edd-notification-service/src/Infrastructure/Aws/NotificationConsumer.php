@@ -1,20 +1,23 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\NotificationService\Infrastructure\Aws;
 
 use AsyncAws\Sqs\SqsClient;
-use Doctrine\DBAL\Connection;
+use Edd\NotificationService\Application\NotificationRepository;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
+use Edd\Shared\Infrastructure\Database\Transaction;
 
 final class NotificationConsumer
 {
     public function __construct(
         private SqsClient $sqs,
         private string $queueUrl,
-        private Connection $connection,
+        private NotificationRepository $notificationRepository,
         private IdempotencyStoreInterface $idempotency,
+        private Transaction $transaction,
     ) {
     }
 
@@ -45,19 +48,20 @@ final class NotificationConsumer
                     continue;
                 }
 
-                $this->connection->insert('notifications', [
-                    'id' => $messageId,
-                    'content' => $envelope->toArray(),
-                    'status' => 'received',
-                    'created_at' => (new \DateTimeImmutable())->format('c'),
-                ], [
-                    'content' => 'json',
-                ]);
-
+                $this->transaction->begin();
+                $this->notificationRepository->save(
+                    $messageId,
+                    $envelope->toArray(),
+                    'received',
+                    (new \DateTimeImmutable())->format('c'),
+                );
                 $this->idempotency->markProcessed($messageId, 'notification-service');
+                $this->transaction->commit();
+
                 $this->delete($message->getReceiptHandle());
                 $count++;
             } catch (\Throwable $e) {
+                $this->transaction->rollBack();
                 // Do not delete; SQS will make the message visible again after visibility timeout.
                 throw $e;
             }
