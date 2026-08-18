@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\PaymentService\Infrastructure\Schema;
@@ -21,6 +22,15 @@ final class PaymentSchemaRegistry extends SchemaRegistry
         ]));
 
         $this->register(new Schema('PaymentRefunded', '1.0', [
+            'orderId' => 'string',
+        ]));
+
+        $this->register(new Schema('ChargePayment', '1.0', [
+            'orderId' => 'string',
+            'amount' => 'float',
+        ]));
+
+        $this->register(new Schema('RefundPayment', '1.0', [
             'orderId' => 'string',
         ]));
     }

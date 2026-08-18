@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\InventoryService\Infrastructure\Aws;
@@ -9,7 +10,9 @@ use Edd\InventoryService\Application\ReleaseInventoryHandler;
 use Edd\InventoryService\Application\ReserveInventory;
 use Edd\InventoryService\Application\ReserveInventoryHandler;
 use Edd\Shared\IdempotencyStoreInterface;
+use Edd\Shared\Json;
 use Edd\Shared\SagaCommand;
+use Edd\Shared\SchemaRegistry;
 
 final class CommandConsumer
 {
@@ -19,6 +22,7 @@ final class CommandConsumer
         private ReserveInventoryHandler $reserveHandler,
         private ReleaseInventoryHandler $releaseHandler,
         private IdempotencyStoreInterface $idempotency,
+        private SchemaRegistry $schemaRegistry,
     ) {
     }
 
@@ -42,17 +46,22 @@ final class CommandConsumer
             }
 
             try {
-                $command = SagaCommand::fromArray(json_decode($message->getBody(), true, 512, JSON_THROW_ON_ERROR));
+                $body = $message->getBody();
+                if ($body === null) {
+                    throw new \RuntimeException('SQS message body is missing');
+                }
+
+                $command = SagaCommand::fromArray(Json::decodeArray($body));
+
+                $this->schemaRegistry->requireValidation($command->payload, $command->type, '1.0');
 
                 match ($command->type) {
-                    'ReserveInventory' => $this->reserveHandler->handle(new ReserveInventory(
-                        $command->payload['orderId'],
-                        $command->payload['productId'],
-                        (int) $command->payload['quantity'],
+                    'ReserveInventory' => $this->reserveHandler->handle(ReserveInventory::fromPayload(
+                        $command->payload,
                         $command->correlationId->id,
                     )),
-                    'ReleaseInventory' => $this->releaseHandler->handle(new ReleaseInventory(
-                        $command->payload['orderId'],
+                    'ReleaseInventory' => $this->releaseHandler->handle(ReleaseInventory::fromPayload(
+                        $command->payload,
                         $command->correlationId->id,
                     )),
                     default => throw new \RuntimeException("Unknown command type: {$command->type}"),
@@ -70,8 +79,12 @@ final class CommandConsumer
         return $count;
     }
 
-    private function delete(string $receiptHandle): void
+    private function delete(?string $receiptHandle): void
     {
+        if ($receiptHandle === null) {
+            throw new \RuntimeException('Missing receipt handle');
+        }
+
         $this->sqs->deleteMessage([
             'QueueUrl' => $this->queueUrl,
             'ReceiptHandle' => $receiptHandle,

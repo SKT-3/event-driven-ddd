@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\InventoryService\Infrastructure\Schema;
@@ -29,6 +30,16 @@ final class InventorySchemaRegistry extends SchemaRegistry
             'productId' => 'string',
             'quantity' => 'int',
             'reservationId' => 'string',
+        ]));
+
+        $this->register(new Schema('ReserveInventory', '1.0', [
+            'orderId' => 'string',
+            'productId' => 'string',
+            'quantity' => 'int',
+        ]));
+
+        $this->register(new Schema('ReleaseInventory', '1.0', [
+            'orderId' => 'string',
         ]));
     }
 }

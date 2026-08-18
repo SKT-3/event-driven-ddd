@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Edd\PaymentService\Application;
+
+use RuntimeException;
+
+final class PaymentPayload
+{
+    /**
+     * @param array<string, mixed> $payload
+     */
+    public static function requireString(array $payload, string $key): string
+    {
+        if (!\array_key_exists($key, $payload) || !\is_string($payload[$key])) {
+            throw new RuntimeException("Expected string for key '$key'");
+        }
+
+        return $payload[$key];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    public static function requireFloat(array $payload, string $key): float
+    {
+        if (!\array_key_exists($key, $payload)) {
+            throw new RuntimeException("Expected float for key '$key'");
+        }
+
+        $value = $payload[$key];
+
+        if (\is_int($value)) {
+            $value = (float) $value;
+        }
+
+        if (!\is_float($value)) {
+            throw new RuntimeException("Expected float for key '$key'");
+        }
+
+        return $value;
+    }
+}

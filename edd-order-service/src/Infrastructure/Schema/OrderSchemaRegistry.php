@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\OrderService\Infrastructure\Schema;
@@ -23,6 +24,15 @@ final class OrderSchemaRegistry extends SchemaRegistry
         ]));
 
         $this->register(new Schema('OrderCancelled', '1.0', [
+            'orderId' => 'string',
+            'reason' => 'string',
+        ]));
+
+        $this->register(new Schema('ConfirmOrder', '1.0', [
+            'orderId' => 'string',
+        ]));
+
+        $this->register(new Schema('CancelOrder', '1.0', [
             'orderId' => 'string',
             'reason' => 'string',
         ]));

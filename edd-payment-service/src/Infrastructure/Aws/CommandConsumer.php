@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\PaymentService\Infrastructure\Aws;
@@ -9,7 +10,9 @@ use Edd\PaymentService\Application\ChargePaymentHandler;
 use Edd\PaymentService\Application\RefundPayment;
 use Edd\PaymentService\Application\RefundPaymentHandler;
 use Edd\Shared\IdempotencyStoreInterface;
+use Edd\Shared\Json;
 use Edd\Shared\SagaCommand;
+use Edd\Shared\SchemaRegistry;
 
 final class CommandConsumer
 {
@@ -19,6 +22,7 @@ final class CommandConsumer
         private ChargePaymentHandler $chargeHandler,
         private RefundPaymentHandler $refundHandler,
         private IdempotencyStoreInterface $idempotency,
+        private SchemaRegistry $schemaRegistry,
     ) {
     }
 
@@ -42,16 +46,22 @@ final class CommandConsumer
             }
 
             try {
-                $command = SagaCommand::fromArray(json_decode($message->getBody(), true, 512, JSON_THROW_ON_ERROR));
+                $body = $message->getBody();
+                if ($body === null) {
+                    throw new \RuntimeException('SQS message body is missing');
+                }
+
+                $command = SagaCommand::fromArray(Json::decodeArray($body));
+
+                $this->schemaRegistry->requireValidation($command->payload, $command->type, '1.0');
 
                 match ($command->type) {
-                    'ChargePayment' => $this->chargeHandler->handle(new ChargePayment(
-                        $command->payload['orderId'],
-                        (float) $command->payload['amount'],
+                    'ChargePayment' => $this->chargeHandler->handle(ChargePayment::fromPayload(
+                        $command->payload,
                         $command->correlationId->id,
                     )),
-                    'RefundPayment' => $this->refundHandler->handle(new RefundPayment(
-                        $command->payload['orderId'],
+                    'RefundPayment' => $this->refundHandler->handle(RefundPayment::fromPayload(
+                        $command->payload,
                         $command->correlationId->id,
                     )),
                     default => throw new \RuntimeException("Unknown command type: {$command->type}"),
@@ -69,8 +79,12 @@ final class CommandConsumer
         return $count;
     }
 
-    private function delete(string $receiptHandle): void
+    private function delete(?string $receiptHandle): void
     {
+        if ($receiptHandle === null) {
+            throw new \RuntimeException('Missing receipt handle');
+        }
+
         $this->sqs->deleteMessage([
             'QueueUrl' => $this->queueUrl,
             'ReceiptHandle' => $receiptHandle,
