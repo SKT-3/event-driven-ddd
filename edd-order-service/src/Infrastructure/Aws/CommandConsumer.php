@@ -39,6 +39,9 @@ final class CommandConsumer
         $count = 0;
         foreach ($response->getMessages() as $message) {
             $messageId = $message->getMessageId();
+            if ($messageId === null) {
+                continue;
+            }
 
             if ($this->idempotency->isProcessed($messageId, 'order-service-commands')) {
                 $this->delete($message->getReceiptHandle());

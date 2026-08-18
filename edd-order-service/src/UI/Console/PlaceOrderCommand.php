@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\OrderService\UI\Console;
@@ -32,19 +33,49 @@ final class PlaceOrderCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $correlationId = $input->getArgument('correlationId') ?? CorrelationId::generate()->id;
+        $customerId = $this->requireString($input, 'customerId');
+        $productId = $this->requireString($input, 'productId');
+        $quantity = $this->requireInt($input, 'quantity');
+        $amount = $this->requireFloat($input, 'amount');
 
-        $orderId = $this->handler->handle(new PlaceOrder(
-            $input->getArgument('customerId'),
-            $input->getArgument('productId'),
-            (int) $input->getArgument('quantity'),
-            (float) $input->getArgument('amount'),
-            $correlationId,
-        ));
+        $correlationIdValue = $input->getArgument('correlationId');
+        $correlationId = \is_string($correlationIdValue) ? $correlationIdValue : CorrelationId::generate()->id;
+
+        $orderId = $this->handler->handle(new PlaceOrder($customerId, $productId, $quantity, $amount, $correlationId));
 
         $output->writeln("Order placed: $orderId");
         $output->writeln("Correlation: $correlationId");
 
         return Command::SUCCESS;
+    }
+
+    private function requireString(InputInterface $input, string $name): string
+    {
+        $value = $input->getArgument($name);
+        if (!\is_string($value)) {
+            throw new \RuntimeException("Argument '$name' must be a string");
+        }
+
+        return $value;
+    }
+
+    private function requireInt(InputInterface $input, string $name): int
+    {
+        $value = filter_var($input->getArgument($name), FILTER_VALIDATE_INT);
+        if ($value === false) {
+            throw new \RuntimeException("Argument '$name' must be an integer");
+        }
+
+        return $value;
+    }
+
+    private function requireFloat(InputInterface $input, string $name): float
+    {
+        $value = filter_var($input->getArgument($name), FILTER_VALIDATE_FLOAT);
+        if ($value === false) {
+            throw new \RuntimeException("Argument '$name' must be a float");
+        }
+
+        return $value;
     }
 }

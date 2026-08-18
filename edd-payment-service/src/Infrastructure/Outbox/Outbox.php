@@ -6,6 +6,7 @@ namespace Edd\PaymentService\Infrastructure\Outbox;
 use Doctrine\DBAL\Connection;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\DomainEventInterface;
+use Edd\Shared\Json;
 use Edd\Shared\MessageId;
 use Edd\Shared\OutboxEntry;
 
@@ -22,7 +23,7 @@ final class Outbox
             MessageId::generate()->id,
             $event->eventType(),
             '1.0',
-            json_encode($event->toPayload(), JSON_THROW_ON_ERROR),
+            Json::encode($event->toPayload()),
             $correlationId->id,
             new \DateTimeImmutable(),
             false,

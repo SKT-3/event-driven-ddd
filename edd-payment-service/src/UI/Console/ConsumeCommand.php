@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\PaymentService\UI\Console;
@@ -25,7 +26,11 @@ final class ConsumeCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $limit = (int) $input->getOption('limit');
+        $limit = filter_var($input->getOption('limit'), FILTER_VALIDATE_INT);
+        if ($limit === false) {
+            throw new \RuntimeException('Limit must be an integer');
+        }
+
         $processed = 0;
         for ($i = 0; $i < $limit; $i++) {
             $processed += $this->consumer->runOnce();

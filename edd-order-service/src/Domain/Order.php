@@ -9,12 +9,13 @@ use Edd\OrderService\Domain\Events\OrderCancelled;
 use Edd\OrderService\Domain\Events\OrderConfirmed;
 use Edd\OrderService\Domain\Events\OrderPlaced;
 use Edd\OrderService\Domain\Exception\InvalidStatusTransitionException;
+use Edd\Shared\DomainEventInterface;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'orders')]
 final class Order
 {
-    /** @var array<object> */
+    /** @var list<DomainEventInterface> */
     private array $events = [];
 
     #[ORM\Id]
@@ -80,6 +81,9 @@ final class Order
         $this->record(new OrderCancelled($this->id, $reason));
     }
 
+    /**
+     * @return list<DomainEventInterface>
+     */
     public function releaseEvents(): array
     {
         $events = $this->events;
@@ -88,7 +92,7 @@ final class Order
         return $events;
     }
 
-    public function record(object $event): void
+    public function record(DomainEventInterface $event): void
     {
         $this->events[] = $event;
     }

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\OrderService\Infrastructure\Outbox;
@@ -6,8 +7,11 @@ namespace Edd\OrderService\Infrastructure\Outbox;
 use AsyncAws\EventBridge\EventBridgeClient;
 use AsyncAws\Sns\SnsClient;
 use AsyncAws\Sqs\SqsClient;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Edd\Shared\CorrelationId;
 use Edd\Shared\EventEnvelope;
+use Edd\Shared\Json;
 use Edd\Shared\MessageId;
 use Edd\Shared\SchemaRegistry;
 
@@ -37,22 +41,29 @@ final class OutboxRelay
         foreach ($rows as $row) {
             $this->connection->beginTransaction();
             try {
-                $payload = json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR);
-                $this->schemaRegistry->requireValidation($payload, $row['event_type'], $row['version']);
+                $id = $this->requireString($row, 'id');
+                $eventType = $this->requireString($row, 'event_type');
+                $version = $this->requireString($row, 'version');
+                $payloadString = $this->requireString($row, 'payload');
+                $correlationId = $this->requireString($row, 'correlation_id');
+                $createdAt = $this->requireString($row, 'created_at');
+
+                $payload = Json::decodeArray($payloadString);
+                $this->schemaRegistry->requireValidation($payload, $eventType, $version);
 
                 $envelope = new EventEnvelope(
-                    new MessageId($row['id']),
-                    new \Edd\Shared\CorrelationId($row['correlation_id']),
-                    $row['event_type'],
-                    $row['version'],
-                    $row['payload'],
-                    new \DateTimeImmutable($row['created_at']),
+                    new MessageId($id),
+                    new CorrelationId($correlationId),
+                    $eventType,
+                    $version,
+                    $payloadString,
+                    new DateTimeImmutable($createdAt),
                 );
 
-                $message = json_encode($envelope->toArray(), JSON_THROW_ON_ERROR);
-                $this->publish($row['event_type'], $message, $envelope->correlationId->id);
+                $message = Json::encode($envelope->toArray());
+                $this->publish($eventType, $message, $envelope->correlationId->id);
 
-                $this->connection->update('outbox', ['processed' => true], ['id' => $row['id']], [
+                $this->connection->update('outbox', ['processed' => true], ['id' => $id], [
                     'processed' => \Doctrine\DBAL\ParameterType::BOOLEAN,
                     'id' => \Doctrine\DBAL\ParameterType::STRING,
                 ]);
@@ -107,5 +118,17 @@ final class OutboxRelay
                 'CorrelationId' => ['DataType' => 'String', 'StringValue' => $correlationId],
             ],
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function requireString(array $row, string $key): string
+    {
+        if (!\array_key_exists($key, $row) || !\is_string($row[$key])) {
+            throw new \RuntimeException("Expected string for key '$key'");
+        }
+
+        return $row[$key];
     }
 }

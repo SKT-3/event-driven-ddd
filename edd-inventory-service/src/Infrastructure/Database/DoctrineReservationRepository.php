@@ -26,6 +26,8 @@ final class DoctrineReservationRepository implements ReservationRepository
 
     public function findByOrderId(string $orderId): ?Reservation
     {
-        return $this->entityManager->getRepository(Reservation::class)->findOneBy(['orderId' => $orderId]);
+        $result = $this->entityManager->getRepository(Reservation::class)->findOneBy(['orderId' => $orderId]);
+
+        return $result instanceof Reservation ? $result : null;
     }
 }

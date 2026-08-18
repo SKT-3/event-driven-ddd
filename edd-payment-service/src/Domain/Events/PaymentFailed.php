@@ -1,10 +1,14 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\PaymentService\Domain\Events;
 
 use Edd\Shared\DomainEventInterface;
 
+/**
+ * @phpstan-type PaymentFailedPayload array{orderId: string, reason: string}
+ */
 final class PaymentFailed implements DomainEventInterface
 {
     public function __construct(
@@ -18,6 +22,9 @@ final class PaymentFailed implements DomainEventInterface
         return 'PaymentFailed';
     }
 
+    /**
+     * @return array{orderId: string, reason: string}
+     */
     public function toPayload(): array
     {
         return [
@@ -26,11 +33,14 @@ final class PaymentFailed implements DomainEventInterface
         ];
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     */
     public static function fromPayload(array $payload): self
     {
         return new self(
-            $payload['orderId'],
-            $payload['reason'],
+            PaymentEventPayload::requireString($payload, 'orderId'),
+            PaymentEventPayload::requireString($payload, 'reason'),
         );
     }
 }

@@ -1,10 +1,14 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\InventoryService\Domain\Events;
 
 use Edd\Shared\DomainEventInterface;
 
+/**
+ * @phpstan-type InventoryReservationFailedPayload array{orderId: string, productId: string, quantity: int, reason: string}
+ */
 final class InventoryReservationFailed implements DomainEventInterface
 {
     public function __construct(
@@ -20,6 +24,9 @@ final class InventoryReservationFailed implements DomainEventInterface
         return 'InventoryReservationFailed';
     }
 
+    /**
+     * @return array{orderId: string, productId: string, quantity: int, reason: string}
+     */
     public function toPayload(): array
     {
         return [
@@ -30,13 +37,16 @@ final class InventoryReservationFailed implements DomainEventInterface
         ];
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     */
     public static function fromPayload(array $payload): self
     {
         return new self(
-            $payload['orderId'],
-            $payload['productId'],
-            $payload['quantity'],
-            $payload['reason'],
+            InventoryEventPayload::requireString($payload, 'orderId'),
+            InventoryEventPayload::requireString($payload, 'productId'),
+            InventoryEventPayload::requireInt($payload, 'quantity'),
+            InventoryEventPayload::requireString($payload, 'reason'),
         );
     }
 }

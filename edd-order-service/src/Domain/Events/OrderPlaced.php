@@ -1,10 +1,14 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\OrderService\Domain\Events;
 
 use Edd\Shared\DomainEventInterface;
 
+/**
+ * @phpstan-type OrderPlacedPayload array{orderId: string, customerId: string, productId: string, quantity: int, amount: float}
+ */
 final class OrderPlaced implements DomainEventInterface
 {
     public function __construct(
@@ -21,6 +25,9 @@ final class OrderPlaced implements DomainEventInterface
         return 'OrderPlaced';
     }
 
+    /**
+     * @return array{orderId: string, customerId: string, productId: string, quantity: int, amount: float}
+     */
     public function toPayload(): array
     {
         return [
@@ -32,14 +39,17 @@ final class OrderPlaced implements DomainEventInterface
         ];
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     */
     public static function fromPayload(array $payload): self
     {
         return new self(
-            $payload['orderId'],
-            $payload['customerId'],
-            $payload['productId'],
-            $payload['quantity'],
-            $payload['amount'],
+            OrderEventPayload::requireString($payload, 'orderId'),
+            OrderEventPayload::requireString($payload, 'customerId'),
+            OrderEventPayload::requireString($payload, 'productId'),
+            OrderEventPayload::requireInt($payload, 'quantity'),
+            OrderEventPayload::requireFloat($payload, 'amount'),
         );
     }
 }

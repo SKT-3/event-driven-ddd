@@ -8,12 +8,13 @@ use Doctrine\ORM\Mapping as ORM;
 use Edd\InventoryService\Domain\Events\InventoryReleased;
 use Edd\InventoryService\Domain\Events\InventoryReserved;
 use Edd\InventoryService\Domain\Events\InventoryReservationFailed;
+use Edd\Shared\DomainEventInterface;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'reservations')]
 final class Reservation
 {
-    /** @var array<object> */
+    /** @var list<DomainEventInterface> */
     private array $events = [];
 
     #[ORM\Id]
@@ -68,6 +69,9 @@ final class Reservation
         $this->record(new InventoryReleased($this->orderId, $this->productId, $this->quantity, $this->id));
     }
 
+    /**
+     * @return list<DomainEventInterface>
+     */
     public function releaseEvents(): array
     {
         $events = $this->events;
@@ -76,7 +80,7 @@ final class Reservation
         return $events;
     }
 
-    public function record(object $event): void
+    public function record(DomainEventInterface $event): void
     {
         $this->events[] = $event;
     }

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\Shared;
@@ -20,6 +21,9 @@ class SchemaRegistry
         return $this->schemas["$eventType:$version"] ?? null;
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     */
     public function validate(array $payload, string $eventType, string $version): bool
     {
         $schema = $this->get($eventType, $version);
@@ -52,6 +56,9 @@ class SchemaRegistry
         return true;
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     */
     public function requireValidation(array $payload, string $eventType, string $version): void
     {
         if (!$this->validate($payload, $eventType, $version)) {

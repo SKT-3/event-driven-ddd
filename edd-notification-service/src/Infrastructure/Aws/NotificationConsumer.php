@@ -11,6 +11,7 @@ use Edd\NotificationService\Domain\Notification;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Infrastructure\Database\Transaction;
+use Edd\Shared\Json;
 
 final class NotificationConsumer
 {
@@ -35,14 +36,15 @@ final class NotificationConsumer
 
         $count = 0;
         foreach ($response->getMessages() as $message) {
+            $transactionActive = false;
             try {
-                $body = json_decode($message->getBody(), true, 512, JSON_THROW_ON_ERROR);
+                $body = Json::decodeArray($message->getBody() ?? '');
 
-                if (!isset($body['Message'])) {
+                if (!\array_key_exists('Message', $body) || !\is_string($body['Message'])) {
                     throw new \RuntimeException('SNS notification is missing the "Message" field');
                 }
 
-                $envelope = EventEnvelope::fromArray(json_decode($body['Message'], true, 512, JSON_THROW_ON_ERROR));
+                $envelope = EventEnvelope::fromArray(Json::decodeArray($body['Message']));
                 $messageId = $envelope->messageId->id;
 
                 if ($this->idempotency->isProcessed($messageId, 'notification-service')) {
@@ -51,6 +53,7 @@ final class NotificationConsumer
                 }
 
                 $this->transaction->begin();
+                $transactionActive = true;
                 $this->notificationRepository->add(new Notification(
                     $messageId,
                     $envelope->toArray(),
@@ -63,7 +66,9 @@ final class NotificationConsumer
                 $this->delete($message->getReceiptHandle());
                 $count++;
             } catch (\Throwable $e) {
-                $this->transaction->rollBack();
+                if ($transactionActive) {
+                    $this->transaction->rollBack();
+                }
                 // Do not delete; SQS will make the message visible again after visibility timeout.
                 throw $e;
             }
@@ -72,8 +77,12 @@ final class NotificationConsumer
         return $count;
     }
 
-    private function delete(string $receiptHandle): void
+    private function delete(?string $receiptHandle): void
     {
+        if ($receiptHandle === null) {
+            throw new \RuntimeException('Missing receipt handle');
+        }
+
         $this->sqs->deleteMessage([
             'QueueUrl' => $this->queueUrl,
             'ReceiptHandle' => $receiptHandle,

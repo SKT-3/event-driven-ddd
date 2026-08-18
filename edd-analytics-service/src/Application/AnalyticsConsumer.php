@@ -10,6 +10,7 @@ use Edd\AnalyticsService\Domain\AnalyticsEvent;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Infrastructure\Database\Transaction;
+use Edd\Shared\Json;
 
 final class AnalyticsConsumer
 {
@@ -36,12 +37,17 @@ final class AnalyticsConsumer
 
         $count = 0;
         foreach ($response->getMessages() as $message) {
+            $transactionActive = false;
             try {
-                $event = json_decode($message->getBody(), true, 512, JSON_THROW_ON_ERROR);
+                $body = $message->getBody();
+                if ($body === null) {
+                    throw new \RuntimeException('SQS message body is missing');
+                }
 
-                $source = $event['source'] ?? 'unknown';
-                $detailType = $event['detail-type'] ?? 'unknown';
-                $detail = $event['detail'] ?? [];
+                $event = Json::decodeArray($body);
+                $source = $this->requireString($event, 'source');
+                $detailType = $this->requireString($event, 'detail-type');
+                $detail = $this->ensureArray($event, 'detail');
 
                 $envelope = EventEnvelope::fromArray($detail);
                 $messageId = $envelope->messageId->id;
@@ -52,6 +58,7 @@ final class AnalyticsConsumer
                 }
 
                 $this->transaction->begin();
+                $transactionActive = true;
                 $this->analyticsEventRepository->add(new AnalyticsEvent(
                     $messageId,
                     $source,
@@ -65,7 +72,9 @@ final class AnalyticsConsumer
                 $this->delete($message->getReceiptHandle());
                 $count++;
             } catch (\Throwable $e) {
-                $this->transaction->rollBack();
+                if ($transactionActive) {
+                    $this->transaction->rollBack();
+                }
                 throw $e;
             }
         }
@@ -73,11 +82,58 @@ final class AnalyticsConsumer
         return $count;
     }
 
-    private function delete(string $receiptHandle): void
+    private function delete(?string $receiptHandle): void
     {
+        if ($receiptHandle === null) {
+            throw new \RuntimeException('Missing receipt handle');
+        }
+
         $this->sqs->deleteMessage([
             'QueueUrl' => $this->queueUrl,
             'ReceiptHandle' => $receiptHandle,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function requireString(array $data, string $key): string
+    {
+        if (!\array_key_exists($key, $data) || !\is_string($data[$key])) {
+            throw new \RuntimeException("Expected string for key '$key'");
+        }
+
+        return $data[$key];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function ensureArray(array $data, string $key): array
+    {
+        if (!\array_key_exists($key, $data)) {
+            throw new \RuntimeException("Expected array for key '$key'");
+        }
+
+        $value = $data[$key];
+
+        if (\is_string($value)) {
+            return Json::decodeArray($value);
+        }
+
+        if (\is_array($value)) {
+            $result = [];
+            foreach ($value as $k => $v) {
+                if (!\is_string($k)) {
+                    throw new \RuntimeException("Expected '$key' keys to be strings");
+                }
+                $result[$k] = $v;
+            }
+
+            return $result;
+        }
+
+        throw new \RuntimeException("Expected array or JSON string for key '$key'");
     }
 }

@@ -26,6 +26,8 @@ final class DoctrinePaymentRepository implements PaymentRepository
 
     public function findByOrderId(string $orderId): ?Payment
     {
-        return $this->entityManager->getRepository(Payment::class)->findOneBy(['orderId' => $orderId]);
+        $result = $this->entityManager->getRepository(Payment::class)->findOneBy(['orderId' => $orderId]);
+
+        return $result instanceof Payment ? $result : null;
     }
 }

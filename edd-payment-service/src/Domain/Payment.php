@@ -8,12 +8,13 @@ use Doctrine\ORM\Mapping as ORM;
 use Edd\PaymentService\Domain\Events\PaymentCharged;
 use Edd\PaymentService\Domain\Events\PaymentFailed;
 use Edd\PaymentService\Domain\Events\PaymentRefunded;
+use Edd\Shared\DomainEventInterface;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'payments')]
 final class Payment
 {
-    /** @var array<object> */
+    /** @var list<DomainEventInterface> */
     private array $events = [];
 
     #[ORM\Id]
@@ -63,6 +64,9 @@ final class Payment
         $this->record(new PaymentRefunded($this->orderId));
     }
 
+    /**
+     * @return list<DomainEventInterface>
+     */
     public function releaseEvents(): array
     {
         $events = $this->events;
@@ -71,7 +75,7 @@ final class Payment
         return $events;
     }
 
-    public function record(object $event): void
+    public function record(DomainEventInterface $event): void
     {
         $this->events[] = $event;
     }

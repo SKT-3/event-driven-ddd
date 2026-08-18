@@ -19,7 +19,15 @@ final class Json
             throw new RuntimeException('Expected JSON to decode to an associative array');
         }
 
-        return $data;
+        $result = [];
+        foreach ($data as $key => $value) {
+            if (!\is_string($key)) {
+                throw new RuntimeException('Expected JSON object keys to be strings');
+            }
+            $result[$key] = $value;
+        }
+
+        return $result;
     }
 
     public static function decodeString(string $json): string
