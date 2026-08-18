@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\UI\Console;
@@ -25,7 +26,12 @@ final class RelayCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $sent = $this->relay->run((int) $input->getOption('limit'));
+        $limit = filter_var($input->getOption('limit'), FILTER_VALIDATE_INT);
+        if ($limit === false) {
+            throw new \RuntimeException('Limit must be an integer');
+        }
+
+        $sent = $this->relay->run($limit);
         $output->writeln("Relayed $sent command(s)");
 
         return Command::SUCCESS;

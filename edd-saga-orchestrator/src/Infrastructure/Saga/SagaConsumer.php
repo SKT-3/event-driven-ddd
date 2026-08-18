@@ -1,13 +1,24 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 
 use AsyncAws\Sqs\SqsClient;
+use Edd\SagaOrchestrator\Application\Events\SagaInventoryReleased;
+use Edd\SagaOrchestrator\Application\Events\SagaInventoryReservationFailed;
+use Edd\SagaOrchestrator\Application\Events\SagaInventoryReserved;
+use Edd\SagaOrchestrator\Application\Events\SagaOrderCancelled;
+use Edd\SagaOrchestrator\Application\Events\SagaOrderConfirmed;
+use Edd\SagaOrchestrator\Application\Events\SagaOrderPlaced;
+use Edd\SagaOrchestrator\Application\Events\SagaPaymentCharged;
+use Edd\SagaOrchestrator\Application\Events\SagaPaymentFailed;
+use Edd\SagaOrchestrator\Application\SagaOrchestrator;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\IdempotencyStoreInterface;
-use Edd\SagaOrchestrator\Application\SagaOrchestrator;
+use Edd\Shared\Json;
+use Edd\Shared\SchemaRegistry;
 
 final class SagaConsumer
 {
@@ -17,6 +28,7 @@ final class SagaConsumer
         private string $repliesQueueUrl,
         private SagaOrchestrator $orchestrator,
         private IdempotencyStoreInterface $idempotency,
+        private SchemaRegistry $schemaRegistry,
     ) {
     }
 
@@ -43,25 +55,54 @@ final class SagaConsumer
         $count = 0;
         foreach ($response->getMessages() as $message) {
             try {
-                $envelope = EventEnvelope::fromArray(json_decode($message->getBody(), true, 512, JSON_THROW_ON_ERROR));
+                $body = $message->getBody();
+                if ($body === null) {
+                    throw new \RuntimeException('SQS message body is missing');
+                }
+
+                $envelope = EventEnvelope::fromArray(Json::decodeArray($body));
                 $messageId = $envelope->messageId->id;
                 $correlationId = $envelope->correlationId;
-                $payload = json_decode($envelope->payload, true, 512, JSON_THROW_ON_ERROR);
+                $payload = Json::decodeArray($envelope->payload);
 
                 if ($this->idempotency->isProcessed($messageId, 'saga-orchestrator')) {
                     $this->delete($queueUrl, $message->getReceiptHandle());
                     continue;
                 }
 
+                $this->schemaRegistry->requireValidation($payload, $envelope->eventType, $envelope->version);
+
                 match ($envelope->eventType) {
-                    'OrderPlaced' => $this->orchestrator->onOrderPlaced($payload, $correlationId),
-                    'InventoryReserved' => $this->orchestrator->onInventoryReserved($payload['orderId'], $correlationId),
-                    'InventoryReservationFailed' => $this->orchestrator->onInventoryReservationFailed($payload['orderId'], $correlationId),
-                    'PaymentCharged' => $this->orchestrator->onPaymentCharged($payload['orderId'], $correlationId),
-                    'PaymentFailed' => $this->orchestrator->onPaymentFailed($payload['orderId'], $correlationId),
-                    'InventoryReleased' => $this->orchestrator->onInventoryReleased($payload['orderId'], $correlationId),
-                    'OrderConfirmed' => $this->orchestrator->onOrderConfirmed($payload['orderId']),
-                    'OrderCancelled' => $this->orchestrator->onOrderCancelled($payload['orderId']),
+                    'OrderPlaced' => $this->orchestrator->onOrderPlaced(
+                        SagaOrderPlaced::fromPayload($payload),
+                        $correlationId,
+                    ),
+                    'InventoryReserved' => $this->orchestrator->onInventoryReserved(
+                        SagaInventoryReserved::fromPayload($payload),
+                        $correlationId,
+                    ),
+                    'InventoryReservationFailed' => $this->orchestrator->onInventoryReservationFailed(
+                        SagaInventoryReservationFailed::fromPayload($payload),
+                        $correlationId,
+                    ),
+                    'PaymentCharged' => $this->orchestrator->onPaymentCharged(
+                        SagaPaymentCharged::fromPayload($payload),
+                        $correlationId,
+                    ),
+                    'PaymentFailed' => $this->orchestrator->onPaymentFailed(
+                        SagaPaymentFailed::fromPayload($payload),
+                        $correlationId,
+                    ),
+                    'InventoryReleased' => $this->orchestrator->onInventoryReleased(
+                        SagaInventoryReleased::fromPayload($payload),
+                        $correlationId,
+                    ),
+                    'OrderConfirmed' => $this->orchestrator->onOrderConfirmed(
+                        SagaOrderConfirmed::fromPayload($payload),
+                    ),
+                    'OrderCancelled' => $this->orchestrator->onOrderCancelled(
+                        SagaOrderCancelled::fromPayload($payload),
+                    ),
                     default => throw new \RuntimeException("Unknown event: {$envelope->eventType}"),
                 };
 
@@ -76,8 +117,12 @@ final class SagaConsumer
         return $count;
     }
 
-    private function delete(string $queueUrl, string $receiptHandle): void
+    private function delete(string $queueUrl, ?string $receiptHandle): void
     {
+        if ($receiptHandle === null) {
+            throw new \RuntimeException('Missing receipt handle');
+        }
+
         $this->sqs->deleteMessage([
             'QueueUrl' => $queueUrl,
             'ReceiptHandle' => $receiptHandle,

@@ -1,10 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 
 use AsyncAws\Sqs\SqsClient;
 use Doctrine\DBAL\Connection;
+use Edd\Shared\Json;
 use Edd\Shared\SagaCommand;
 
 final class SagaCommandRelay
@@ -29,7 +31,8 @@ final class SagaCommandRelay
         foreach ($rows as $row) {
             $this->connection->beginTransaction();
             try {
-                $command = SagaCommand::fromArray(json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR));
+                $payload = $this->requireString($row, 'payload');
+                $command = SagaCommand::fromArray(Json::decodeArray($payload));
 
                 $queueUrl = match ($command->type) {
                     'ReserveInventory', 'ReleaseInventory' => $this->inventoryQueueUrl,
@@ -40,14 +43,14 @@ final class SagaCommandRelay
 
                 $this->sqs->sendMessage([
                     'QueueUrl' => $queueUrl,
-                    'MessageBody' => $row['payload'],
+                    'MessageBody' => $payload,
                     'MessageAttributes' => [
                         'CorrelationId' => ['DataType' => 'String', 'StringValue' => $command->correlationId->id],
                         'SagaId' => ['DataType' => 'String', 'StringValue' => $command->sagaId],
                     ],
                 ]);
 
-                $this->connection->update('outbox', ['processed' => true], ['id' => $row['id']], [
+                $this->connection->update('outbox', ['processed' => true], ['id' => $this->requireString($row, 'id')], [
                     'processed' => \Doctrine\DBAL\ParameterType::BOOLEAN,
                     'id' => \Doctrine\DBAL\ParameterType::STRING,
                 ]);
@@ -60,5 +63,17 @@ final class SagaCommandRelay
         }
 
         return $sent;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function requireString(array $row, string $key): string
+    {
+        if (!\array_key_exists($key, $row) || !\is_string($row[$key])) {
+            throw new \RuntimeException("Expected string for key '$key'");
+        }
+
+        return $row[$key];
     }
 }

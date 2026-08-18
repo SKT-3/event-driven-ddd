@@ -12,6 +12,7 @@ services:
         exclude:
             - '../src/Kernel.php'
             - '../src/Domain/'
+            - '../src/Application/Events/'
 
     Doctrine\ORM\EntityManager:
         factory: ['Edd\Shared\Infrastructure\Database\EntityManagerFactory', 'create']
@@ -27,6 +28,9 @@ services:
 
     Edd\SagaOrchestrator\Domain\Saga\SagaRepository:
         alias: Edd\SagaOrchestrator\Infrastructure\Saga\DoctrineSagaRepository
+
+    Edd\Shared\SchemaRegistry:
+        alias: Edd\SagaOrchestrator\Infrastructure\Schema\SagaSchemaRegistry
 
     AsyncAws\Sqs\SqsClient:
         factory: ['Edd\SagaOrchestrator\Infrastructure\Aws\AwsFactory', 'createSqsClient']

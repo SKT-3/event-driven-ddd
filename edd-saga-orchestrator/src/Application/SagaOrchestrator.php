@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Application;
 
+use Edd\SagaOrchestrator\Application\Events\SagaInventoryReleased;
+use Edd\SagaOrchestrator\Application\Events\SagaInventoryReservationFailed;
+use Edd\SagaOrchestrator\Application\Events\SagaInventoryReserved;
+use Edd\SagaOrchestrator\Application\Events\SagaOrderCancelled;
+use Edd\SagaOrchestrator\Application\Events\SagaOrderConfirmed;
+use Edd\SagaOrchestrator\Application\Events\SagaOrderPlaced;
+use Edd\SagaOrchestrator\Application\Events\SagaPaymentCharged;
+use Edd\SagaOrchestrator\Application\Events\SagaPaymentFailed;
+use Edd\SagaOrchestrator\Domain\Exception\SagaNotFoundException;
+use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
+use Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandOutbox;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\SagaCommand;
 use Edd\Shared\SagaState;
 use Edd\Shared\SagaStatus;
-use Edd\SagaOrchestrator\Domain\Exception\SagaNotFoundException;
-use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
-use Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandOutbox;
 use Edd\Shared\Infrastructure\Database\Transaction;
 
 final class SagaOrchestrator
@@ -22,14 +30,14 @@ final class SagaOrchestrator
     ) {
     }
 
-    public function onOrderPlaced(array $payload, CorrelationId $correlationId): void
+    public function onOrderPlaced(SagaOrderPlaced $event, CorrelationId $correlationId): void
     {
         $sagaId = bin2hex(random_bytes(16));
         $state = new SagaState(
             $sagaId,
-            $payload['orderId'],
+            $event->orderId,
             SagaStatus::STARTED,
-            $payload,
+            $event->toPayload(),
             1,
         );
 
@@ -40,9 +48,9 @@ final class SagaOrchestrator
                 $sagaId,
                 'ReserveInventory',
                 [
-                    'orderId' => $payload['orderId'],
-                    'productId' => $payload['productId'],
-                    'quantity' => $payload['quantity'],
+                    'orderId' => $event->orderId,
+                    'productId' => $event->productId,
+                    'quantity' => $event->quantity,
                 ],
                 $correlationId,
             ), $correlationId);
@@ -53,9 +61,9 @@ final class SagaOrchestrator
         }
     }
 
-    public function onInventoryReserved(string $orderId, CorrelationId $correlationId): void
+    public function onInventoryReserved(SagaInventoryReserved $event, CorrelationId $correlationId): void
     {
-        $this->transition($orderId, function (SagaState $state) use ($correlationId) {
+        $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::INVENTORY_RESERVED;
             $this->outbox->append(new SagaCommand(
                 $state->sagaId,
@@ -69,9 +77,9 @@ final class SagaOrchestrator
         });
     }
 
-    public function onInventoryReservationFailed(string $orderId, CorrelationId $correlationId): void
+    public function onInventoryReservationFailed(SagaInventoryReservationFailed $event, CorrelationId $correlationId): void
     {
-        $this->transition($orderId, function (SagaState $state) use ($correlationId) {
+        $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::FAILED;
             $this->outbox->append(new SagaCommand(
                 $state->sagaId,
@@ -85,9 +93,9 @@ final class SagaOrchestrator
         });
     }
 
-    public function onPaymentCharged(string $orderId, CorrelationId $correlationId): void
+    public function onPaymentCharged(SagaPaymentCharged $event, CorrelationId $correlationId): void
     {
-        $this->transition($orderId, function (SagaState $state) use ($correlationId) {
+        $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::PAYMENT_CHARGED;
             $this->outbox->append(new SagaCommand(
                 $state->sagaId,
@@ -100,9 +108,9 @@ final class SagaOrchestrator
         });
     }
 
-    public function onPaymentFailed(string $orderId, CorrelationId $correlationId): void
+    public function onPaymentFailed(SagaPaymentFailed $event, CorrelationId $correlationId): void
     {
-        $this->transition($orderId, function (SagaState $state) use ($correlationId) {
+        $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::COMPENSATING;
             $this->outbox->append(new SagaCommand(
                 $state->sagaId,
@@ -115,9 +123,9 @@ final class SagaOrchestrator
         });
     }
 
-    public function onInventoryReleased(string $orderId, CorrelationId $correlationId): void
+    public function onInventoryReleased(SagaInventoryReleased $event, CorrelationId $correlationId): void
     {
-        $this->transition($orderId, function (SagaState $state) use ($correlationId) {
+        $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $this->outbox->append(new SagaCommand(
                 $state->sagaId,
                 'CancelOrder',
@@ -130,16 +138,16 @@ final class SagaOrchestrator
         });
     }
 
-    public function onOrderConfirmed(string $orderId): void
+    public function onOrderConfirmed(SagaOrderConfirmed $event): void
     {
-        $this->transition($orderId, function (SagaState $state) {
+        $this->transition($event->orderId, function (SagaState $state) {
             $state->status = SagaStatus::CONFIRMED;
         });
     }
 
-    public function onOrderCancelled(string $orderId): void
+    public function onOrderCancelled(SagaOrderCancelled $event): void
     {
-        $this->transition($orderId, function (SagaState $state) {
+        $this->transition($event->orderId, function (SagaState $state) {
             $state->status = $state->status === SagaStatus::COMPENSATING
                 ? SagaStatus::COMPENSATED
                 : SagaStatus::FAILED;
