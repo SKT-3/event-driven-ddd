@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Application;
 
+use Edd\OrderService\Domain\OrderId;
+
 /**
  * @phpstan-type ConfirmOrderPayload array{orderId: string}
  */
 final class ConfirmOrder
 {
     public function __construct(
-        public readonly string $orderId,
+        public readonly OrderId $orderId,
         public readonly string $correlationId,
     ) {
     }
@@ -21,7 +23,7 @@ final class ConfirmOrder
     public static function fromPayload(array $payload, string $correlationId): self
     {
         return new self(
-            OrderPayload::requireString($payload, 'orderId'),
+            new OrderId(OrderPayload::requireString($payload, 'orderId')),
             $correlationId,
         );
     }
@@ -32,7 +34,7 @@ final class ConfirmOrder
     public function toPayload(): array
     {
         return [
-            'orderId' => $this->orderId,
+            'orderId' => $this->orderId->id,
             'correlationId' => $this->correlationId,
         ];
     }

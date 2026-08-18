@@ -23,7 +23,7 @@ final class CancelOrderHandler
     {
         $this->transaction->begin();
         try {
-            $order = $this->orderRepository->getById(new OrderId($command->orderId));
+            $order = $this->orderRepository->getById($command->orderId);
 
             $order->cancel($command->reason);
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Edd\InventoryService\Application;
 
+use Edd\Shared\ProductId;
+use Edd\Shared\Quantity;
+
 /**
  * @phpstan-type ReserveInventoryPayload array{orderId: string, productId: string, quantity: int}
  */
@@ -11,8 +14,8 @@ final class ReserveInventory
 {
     public function __construct(
         public readonly string $orderId,
-        public readonly string $productId,
-        public readonly int $quantity,
+        public readonly ProductId $productId,
+        public readonly Quantity $quantity,
         public readonly string $correlationId,
     ) {
     }
@@ -24,8 +27,8 @@ final class ReserveInventory
     {
         return new self(
             InventoryPayload::requireString($payload, 'orderId'),
-            InventoryPayload::requireString($payload, 'productId'),
-            InventoryPayload::requireInt($payload, 'quantity'),
+            new ProductId(InventoryPayload::requireString($payload, 'productId')),
+            new Quantity(InventoryPayload::requireInt($payload, 'quantity')),
             $correlationId,
         );
     }
@@ -37,8 +40,8 @@ final class ReserveInventory
     {
         return [
             'orderId' => $this->orderId,
-            'productId' => $this->productId,
-            'quantity' => $this->quantity,
+            'productId' => $this->productId->id,
+            'quantity' => $this->quantity->value,
             'correlationId' => $this->correlationId,
         ];
     }

@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Domain\Events;
 
+use Edd\OrderService\Domain\OrderId;
+use Edd\Shared\Amount;
+use Edd\Shared\CustomerId;
 use Edd\Shared\DomainEventInterface;
+use Edd\Shared\ProductId;
+use Edd\Shared\Quantity;
 
 /**
  * @phpstan-type OrderPlacedPayload array{orderId: string, customerId: string, productId: string, quantity: int, amount: float}
@@ -12,11 +17,11 @@ use Edd\Shared\DomainEventInterface;
 final class OrderPlaced implements DomainEventInterface
 {
     public function __construct(
-        public readonly string $orderId,
-        public readonly string $customerId,
-        public readonly string $productId,
-        public readonly int $quantity,
-        public readonly float $amount,
+        public readonly OrderId $orderId,
+        public readonly CustomerId $customerId,
+        public readonly ProductId $productId,
+        public readonly Quantity $quantity,
+        public readonly Amount $amount,
     ) {
     }
 
@@ -31,11 +36,11 @@ final class OrderPlaced implements DomainEventInterface
     public function toPayload(): array
     {
         return [
-            'orderId' => $this->orderId,
-            'customerId' => $this->customerId,
-            'productId' => $this->productId,
-            'quantity' => $this->quantity,
-            'amount' => $this->amount,
+            'orderId' => $this->orderId->id,
+            'customerId' => $this->customerId->id,
+            'productId' => $this->productId->id,
+            'quantity' => $this->quantity->value,
+            'amount' => $this->amount->value,
         ];
     }
 
@@ -45,11 +50,11 @@ final class OrderPlaced implements DomainEventInterface
     public static function fromPayload(array $payload): self
     {
         return new self(
-            OrderEventPayload::requireString($payload, 'orderId'),
-            OrderEventPayload::requireString($payload, 'customerId'),
-            OrderEventPayload::requireString($payload, 'productId'),
-            OrderEventPayload::requireInt($payload, 'quantity'),
-            OrderEventPayload::requireFloat($payload, 'amount'),
+            new OrderId(OrderEventPayload::requireString($payload, 'orderId')),
+            new CustomerId(OrderEventPayload::requireString($payload, 'customerId')),
+            new ProductId(OrderEventPayload::requireString($payload, 'productId')),
+            new Quantity(OrderEventPayload::requireInt($payload, 'quantity')),
+            new Amount(OrderEventPayload::requireFloat($payload, 'amount')),
         );
     }
 }

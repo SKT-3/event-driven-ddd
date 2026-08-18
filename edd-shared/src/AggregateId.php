@@ -6,9 +6,12 @@ namespace Edd\Shared;
 
 use Ramsey\Uuid\Uuid;
 
+/**
+ * @phpstan-consistent-constructor
+ */
 class AggregateId
 {
-    final public function __construct(public readonly string $id)
+    public function __construct(public readonly string $id)
     {
     }
 

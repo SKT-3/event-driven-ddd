@@ -9,7 +9,11 @@ use Edd\OrderService\Domain\Events\OrderCancelled;
 use Edd\OrderService\Domain\Events\OrderConfirmed;
 use Edd\OrderService\Domain\Events\OrderPlaced;
 use Edd\OrderService\Domain\Exception\InvalidStatusTransitionException;
+use Edd\Shared\Amount;
+use Edd\Shared\CustomerId;
 use Edd\Shared\DomainEventInterface;
+use Edd\Shared\ProductId;
+use Edd\Shared\Quantity;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'orders')]
@@ -39,24 +43,24 @@ final class Order
 
     public function __construct(
         OrderId $id,
-        string $customerId,
-        string $productId,
-        int $quantity,
-        float $amount,
+        CustomerId $customerId,
+        ProductId $productId,
+        Quantity $quantity,
+        Amount $amount,
         OrderStatus $status,
     ) {
         $this->id = $id->id;
-        $this->customerId = $customerId;
-        $this->productId = $productId;
-        $this->quantity = $quantity;
-        $this->amount = $amount;
+        $this->customerId = $customerId->id;
+        $this->productId = $productId->id;
+        $this->quantity = $quantity->value;
+        $this->amount = $amount->value;
         $this->status = $status;
     }
 
-    public static function place(OrderId $id, string $customerId, string $productId, int $quantity, float $amount): self
+    public static function place(OrderId $id, CustomerId $customerId, ProductId $productId, Quantity $quantity, Amount $amount): self
     {
         $order = new self($id, $customerId, $productId, $quantity, $amount, OrderStatus::PENDING);
-        $order->record(new OrderPlaced($id->id, $customerId, $productId, $quantity, $amount));
+        $order->record(new OrderPlaced($id, $customerId, $productId, $quantity, $amount));
 
         return $order;
     }

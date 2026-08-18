@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Edd\PaymentService\Application;
 
+use Edd\Shared\Amount;
+
 /**
  * @phpstan-type ChargePaymentPayload array{orderId: string, amount: float}
  */
@@ -11,7 +13,7 @@ final class ChargePayment
 {
     public function __construct(
         public readonly string $orderId,
-        public readonly float $amount,
+        public readonly Amount $amount,
         public readonly string $correlationId,
     ) {
     }
@@ -23,7 +25,7 @@ final class ChargePayment
     {
         return new self(
             PaymentPayload::requireString($payload, 'orderId'),
-            PaymentPayload::requireFloat($payload, 'amount'),
+            new Amount(PaymentPayload::requireFloat($payload, 'amount')),
             $correlationId,
         );
     }
@@ -35,7 +37,7 @@ final class ChargePayment
     {
         return [
             'orderId' => $this->orderId,
-            'amount' => $this->amount,
+            'amount' => $this->amount->value,
             'correlationId' => $this->correlationId,
         ];
     }

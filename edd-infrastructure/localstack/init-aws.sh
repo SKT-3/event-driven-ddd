@@ -57,7 +57,7 @@ awslocal events create-event-bus --name order-bus --region "$REGION" || true
 awslocal events put-rule \
   --name order-created-rule \
   --event-bus-name order-bus \
-  --event-pattern '{"source":["order-service"],"detail-type":["OrderCreated"]}' \
+  --event-pattern '{"source":["order-service"]}' \
   --region "$REGION"
 awslocal events put-targets \
   --rule order-created-rule \

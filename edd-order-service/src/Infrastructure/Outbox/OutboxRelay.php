@@ -89,16 +89,7 @@ final class OutboxRelay
                 ],
             ]);
 
-            $this->eventBridge->putEvents([
-                'Entries' => [
-                    [
-                        'Source' => 'order-service',
-                        'DetailType' => 'OrderCreated',
-                        'Detail' => $message,
-                        'EventBusName' => $this->eventBridgeBus,
-                    ],
-                ],
-            ]);
+            $this->putEventBridge($eventType, $message);
         }
 
         if (\in_array($eventType, ['OrderConfirmed', 'OrderCancelled'], true)) {
@@ -109,6 +100,8 @@ final class OutboxRelay
                     'CorrelationId' => ['DataType' => 'String', 'StringValue' => $correlationId],
                 ],
             ]);
+
+            $this->putEventBridge($eventType, $message);
         }
 
         $this->sns->publish([
@@ -116,6 +109,20 @@ final class OutboxRelay
             'Message' => $message,
             'MessageAttributes' => [
                 'CorrelationId' => ['DataType' => 'String', 'StringValue' => $correlationId],
+            ],
+        ]);
+    }
+
+    private function putEventBridge(string $detailType, string $message): void
+    {
+        $this->eventBridge->putEvents([
+            'Entries' => [
+                [
+                    'Source' => 'order-service',
+                    'DetailType' => $detailType,
+                    'Detail' => $message,
+                    'EventBusName' => $this->eventBridgeBus,
+                ],
             ],
         ]);
     }

@@ -6,7 +6,11 @@ namespace Edd\OrderService\UI\Console;
 
 use Edd\OrderService\Application\PlaceOrder;
 use Edd\OrderService\Application\PlaceOrderHandler;
+use Edd\Shared\Amount;
 use Edd\Shared\CorrelationId;
+use Edd\Shared\CustomerId;
+use Edd\Shared\ProductId;
+use Edd\Shared\Quantity;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -33,10 +37,10 @@ final class PlaceOrderCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $customerId = $this->requireString($input, 'customerId');
-        $productId = $this->requireString($input, 'productId');
-        $quantity = $this->requireInt($input, 'quantity');
-        $amount = $this->requireFloat($input, 'amount');
+        $customerId = new CustomerId($this->requireString($input, 'customerId'));
+        $productId = new ProductId($this->requireString($input, 'productId'));
+        $quantity = new Quantity($this->requireInt($input, 'quantity'));
+        $amount = new Amount($this->requireFloat($input, 'amount'));
 
         $correlationIdValue = $input->getArgument('correlationId');
         $correlationId = \is_string($correlationIdValue) ? $correlationIdValue : CorrelationId::generate()->id;

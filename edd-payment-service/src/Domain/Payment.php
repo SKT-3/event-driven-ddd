@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Edd\PaymentService\Domain\Events\PaymentCharged;
 use Edd\PaymentService\Domain\Events\PaymentFailed;
 use Edd\PaymentService\Domain\Events\PaymentRefunded;
+use Edd\Shared\Amount;
 use Edd\Shared\DomainEventInterface;
 
 #[ORM\Entity]
@@ -33,19 +34,19 @@ final class Payment
     public function __construct(
         PaymentId $id,
         string $orderId,
-        float $amount,
+        Amount $amount,
         PaymentStatus $status,
     ) {
         $this->id = $id->id;
         $this->orderId = $orderId;
-        $this->amount = $amount;
+        $this->amount = $amount->value;
         $this->status = $status;
     }
 
-    public static function charge(PaymentId $id, string $orderId, float $amount): self
+    public static function charge(PaymentId $id, string $orderId, Amount $amount): self
     {
-        if ($amount >= 1000.0 || \str_starts_with($orderId, 'FAIL')) {
-            $reason = $amount >= 1000.0
+        if ($amount->value >= 1000.0 || \str_starts_with($orderId, 'FAIL')) {
+            $reason = $amount->value >= 1000.0
                 ? 'Payment amount exceeds limit'
                 : 'Order flagged for failure';
 
@@ -56,7 +57,7 @@ final class Payment
         }
 
         $payment = new self($id, $orderId, $amount, PaymentStatus::CHARGED);
-        $payment->record(new PaymentCharged($orderId, $amount));
+        $payment->record(new PaymentCharged($orderId, $amount->value));
 
         return $payment;
     }

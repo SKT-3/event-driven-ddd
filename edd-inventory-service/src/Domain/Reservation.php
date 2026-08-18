@@ -9,6 +9,8 @@ use Edd\InventoryService\Domain\Events\InventoryReleased;
 use Edd\InventoryService\Domain\Events\InventoryReservationFailed;
 use Edd\InventoryService\Domain\Events\InventoryReserved;
 use Edd\Shared\DomainEventInterface;
+use Edd\Shared\ProductId;
+use Edd\Shared\Quantity;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'reservations')]
@@ -36,32 +38,32 @@ final class Reservation
     public function __construct(
         ReservationId $id,
         string $orderId,
-        string $productId,
-        int $quantity,
+        ProductId $productId,
+        Quantity $quantity,
         InventoryStatus $status,
     ) {
         $this->id = $id->id;
         $this->orderId = $orderId;
-        $this->productId = $productId;
-        $this->quantity = $quantity;
+        $this->productId = $productId->id;
+        $this->quantity = $quantity->value;
         $this->status = $status;
     }
 
-    public static function reserve(ReservationId $id, string $orderId, string $productId, int $quantity): self
+    public static function reserve(ReservationId $id, string $orderId, ProductId $productId, Quantity $quantity): self
     {
-        if ($productId === 'FAIL' || $quantity > 100) {
-            $reason = $productId === 'FAIL'
+        if ($productId->id === 'FAIL' || $quantity->value > 100) {
+            $reason = $productId->id === 'FAIL'
                 ? 'Product flagged as failure'
                 : 'Quantity exceeds 100';
 
             $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::FAILED);
-            $reservation->record(new InventoryReservationFailed($orderId, $productId, $quantity, $reason));
+            $reservation->record(new InventoryReservationFailed($orderId, $productId->id, $quantity->value, $reason));
 
             return $reservation;
         }
 
         $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::RESERVED);
-        $reservation->record(new InventoryReserved($orderId, $productId, $quantity, $id->id));
+        $reservation->record(new InventoryReserved($orderId, $productId->id, $quantity->value, $id->id));
 
         return $reservation;
     }
