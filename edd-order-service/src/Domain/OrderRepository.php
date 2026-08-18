@@ -10,5 +10,5 @@ interface OrderRepository
 
     public function update(Order $order): void;
 
-    public function findById(OrderId $id): ?Order;
+    public function getById(OrderId $id): Order;
 }

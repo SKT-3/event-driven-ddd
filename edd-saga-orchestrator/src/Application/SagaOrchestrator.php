@@ -12,7 +12,6 @@ use Edd\SagaOrchestrator\Application\Events\SagaOrderConfirmed;
 use Edd\SagaOrchestrator\Application\Events\SagaOrderPlaced;
 use Edd\SagaOrchestrator\Application\Events\SagaPaymentCharged;
 use Edd\SagaOrchestrator\Application\Events\SagaPaymentFailed;
-use Edd\SagaOrchestrator\Domain\Exception\SagaNotFoundException;
 use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
 use Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandOutbox;
 use Edd\Shared\CorrelationId;
@@ -158,11 +157,7 @@ final class SagaOrchestrator
     {
         $this->transaction->begin();
         try {
-            $state = $this->repository->findByOrderId($orderId);
-
-            if ($state === null) {
-                throw SagaNotFoundException::forOrderId($orderId);
-            }
+            $state = $this->repository->getByOrderId($orderId);
 
             $state->version++;
             $action($state);

@@ -10,5 +10,5 @@ interface PaymentRepository
 
     public function update(Payment $payment): void;
 
-    public function findByOrderId(string $orderId): ?Payment;
+    public function getByOrderId(string $orderId): Payment;
 }

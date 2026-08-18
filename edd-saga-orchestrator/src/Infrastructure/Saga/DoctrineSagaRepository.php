@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 
 use Doctrine\ORM\EntityManager;
-use Edd\Shared\SagaState;
+use Edd\SagaOrchestrator\Domain\Exception\SagaNotFoundException;
 use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
+use Edd\Shared\SagaState;
 
 final class DoctrineSagaRepository implements SagaRepository
 {
@@ -25,11 +26,17 @@ final class DoctrineSagaRepository implements SagaRepository
         $this->entityManager->persist($state);
     }
 
-    public function findByOrderId(string $orderId): ?SagaState
+    public function getByOrderId(string $orderId): SagaState
     {
-        return $this->entityManager->getRepository(SagaState::class)->findOneBy(
+        $result = $this->entityManager->getRepository(SagaState::class)->findOneBy(
             ['aggregateId' => $orderId],
             ['createdAt' => 'DESC'],
         );
+
+        if (!$result instanceof SagaState) {
+            throw SagaNotFoundException::forOrderId($orderId);
+        }
+
+        return $result;
     }
 }

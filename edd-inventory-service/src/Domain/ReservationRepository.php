@@ -10,5 +10,5 @@ interface ReservationRepository
 
     public function update(Reservation $reservation): void;
 
-    public function findByOrderId(string $orderId): ?Reservation;
+    public function getByOrderId(string $orderId): Reservation;
 }

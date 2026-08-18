@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Application;
 
-use Edd\OrderService\Domain\Exception\OrderNotFoundException;
 use Edd\OrderService\Domain\OrderId;
 use Edd\OrderService\Domain\OrderRepository;
 use Edd\OrderService\Infrastructure\Outbox\Outbox;
@@ -24,11 +23,7 @@ final class CancelOrderHandler
     {
         $this->transaction->begin();
         try {
-            $order = $this->orderRepository->findById(new OrderId($command->orderId));
-
-            if ($order === null) {
-                throw OrderNotFoundException::forId($command->orderId);
-            }
+            $order = $this->orderRepository->getById(new OrderId($command->orderId));
 
             $order->cancel($command->reason);
 

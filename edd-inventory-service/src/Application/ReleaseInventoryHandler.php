@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Edd\InventoryService\Application;
 
-use Edd\InventoryService\Domain\Exception\ReservationNotFoundException;
 use Edd\InventoryService\Domain\ReservationRepository;
 use Edd\InventoryService\Infrastructure\Outbox\Outbox;
 use Edd\Shared\CorrelationId;
@@ -23,11 +22,7 @@ final class ReleaseInventoryHandler
     {
         $this->transaction->begin();
         try {
-            $reservation = $this->reservationRepository->findByOrderId($command->orderId);
-
-            if ($reservation === null) {
-                throw ReservationNotFoundException::forOrderId($command->orderId);
-            }
+            $reservation = $this->reservationRepository->getByOrderId($command->orderId);
 
             $reservation->release();
 

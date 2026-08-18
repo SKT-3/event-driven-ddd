@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Edd\PaymentService\Application;
 
-use Edd\PaymentService\Domain\Exception\PaymentNotFoundException;
 use Edd\PaymentService\Domain\PaymentRepository;
 use Edd\PaymentService\Infrastructure\Outbox\Outbox;
 use Edd\Shared\CorrelationId;
@@ -23,11 +22,7 @@ final class RefundPaymentHandler
     {
         $this->transaction->begin();
         try {
-            $payment = $this->paymentRepository->findByOrderId($command->orderId);
-
-            if ($payment === null) {
-                throw PaymentNotFoundException::forOrderId($command->orderId);
-            }
+            $payment = $this->paymentRepository->getByOrderId($command->orderId);
 
             $payment->refund();
 

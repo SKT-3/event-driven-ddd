@@ -12,5 +12,5 @@ interface SagaRepository
 
     public function update(SagaState $state): void;
 
-    public function findByOrderId(string $orderId): ?SagaState;
+    public function getByOrderId(string $orderId): SagaState;
 }
