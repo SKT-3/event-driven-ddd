@@ -36,7 +36,7 @@ final class SagaOrchestrator
             $sagaId,
             $event->orderId,
             SagaStatus::STARTED,
-            $event->toPayload(),
+            (new SagaContext($event->toPayload()))->toArray(),
             1,
         );
 
@@ -69,7 +69,7 @@ final class SagaOrchestrator
                 'ChargePayment',
                 [
                     'orderId' => $state->aggregateId,
-                    'amount' => $state->context['amount'],
+                    'amount' => (new SagaContext($state->context))->amount,
                 ],
                 $correlationId,
             ), $correlationId);

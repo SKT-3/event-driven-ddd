@@ -72,7 +72,7 @@ final class Order
         }
 
         $this->status = OrderStatus::CONFIRMED;
-        $this->record(new OrderConfirmed($this->id));
+        $this->record(new OrderConfirmed(new OrderId($this->id)));
     }
 
     public function cancel(string $reason): void
@@ -82,7 +82,7 @@ final class Order
         }
 
         $this->status = OrderStatus::CANCELLED;
-        $this->record(new OrderCancelled($this->id, $reason));
+        $this->record(new OrderCancelled(new OrderId($this->id), $reason));
     }
 
     /**
@@ -94,6 +94,26 @@ final class Order
         $this->events = [];
 
         return $events;
+    }
+
+    public function customerId(): CustomerId
+    {
+        return new CustomerId($this->customerId);
+    }
+
+    public function productId(): ProductId
+    {
+        return new ProductId($this->productId);
+    }
+
+    public function quantity(): Quantity
+    {
+        return new Quantity($this->quantity);
+    }
+
+    public function amount(): Amount
+    {
+        return new Amount($this->amount);
     }
 
     public function record(DomainEventInterface $event): void

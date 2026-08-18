@@ -57,13 +57,13 @@ final class Reservation
                 : 'Quantity exceeds 100';
 
             $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::FAILED);
-            $reservation->record(new InventoryReservationFailed($orderId, $productId->id, $quantity->value, $reason));
+            $reservation->record(new InventoryReservationFailed($orderId, $productId, $quantity, $reason));
 
             return $reservation;
         }
 
         $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::RESERVED);
-        $reservation->record(new InventoryReserved($orderId, $productId->id, $quantity->value, $id->id));
+        $reservation->record(new InventoryReserved($orderId, $productId, $quantity, $id->id));
 
         return $reservation;
     }
@@ -71,7 +71,7 @@ final class Reservation
     public function release(): void
     {
         $this->status = InventoryStatus::RELEASED;
-        $this->record(new InventoryReleased($this->orderId, $this->productId, $this->quantity, $this->id));
+        $this->record(new InventoryReleased($this->orderId, $this->productId(), $this->quantity(), $this->id));
     }
 
     /**
@@ -83,6 +83,16 @@ final class Reservation
         $this->events = [];
 
         return $events;
+    }
+
+    public function productId(): ProductId
+    {
+        return new ProductId($this->productId);
+    }
+
+    public function quantity(): Quantity
+    {
+        return new Quantity($this->quantity);
     }
 
     public function record(DomainEventInterface $event): void

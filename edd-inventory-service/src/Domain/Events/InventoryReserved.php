@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Edd\InventoryService\Domain\Events;
 
 use Edd\Shared\DomainEventInterface;
+use Edd\Shared\ProductId;
+use Edd\Shared\Quantity;
 
 /**
  * @phpstan-type InventoryReservedPayload array{orderId: string, productId: string, quantity: int, reservationId: string}
@@ -13,8 +15,8 @@ final class InventoryReserved implements DomainEventInterface
 {
     public function __construct(
         public readonly string $orderId,
-        public readonly string $productId,
-        public readonly int $quantity,
+        public readonly ProductId $productId,
+        public readonly Quantity $quantity,
         public readonly string $reservationId,
     ) {
     }
@@ -31,8 +33,8 @@ final class InventoryReserved implements DomainEventInterface
     {
         return [
             'orderId' => $this->orderId,
-            'productId' => $this->productId,
-            'quantity' => $this->quantity,
+            'productId' => $this->productId->id,
+            'quantity' => $this->quantity->value,
             'reservationId' => $this->reservationId,
         ];
     }
@@ -44,8 +46,8 @@ final class InventoryReserved implements DomainEventInterface
     {
         return new self(
             InventoryEventPayload::requireString($payload, 'orderId'),
-            InventoryEventPayload::requireString($payload, 'productId'),
-            InventoryEventPayload::requireInt($payload, 'quantity'),
+            new ProductId(InventoryEventPayload::requireString($payload, 'productId')),
+            new Quantity(InventoryEventPayload::requireInt($payload, 'quantity')),
             InventoryEventPayload::requireString($payload, 'reservationId'),
         );
     }

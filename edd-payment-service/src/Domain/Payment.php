@@ -57,7 +57,7 @@ final class Payment
         }
 
         $payment = new self($id, $orderId, $amount, PaymentStatus::CHARGED);
-        $payment->record(new PaymentCharged($orderId, $amount->value));
+        $payment->record(new PaymentCharged($orderId, $amount));
 
         return $payment;
     }
@@ -77,6 +77,11 @@ final class Payment
         $this->events = [];
 
         return $events;
+    }
+
+    public function amount(): Amount
+    {
+        return new Amount($this->amount);
     }
 
     public function record(DomainEventInterface $event): void

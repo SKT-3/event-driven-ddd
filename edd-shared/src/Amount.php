@@ -6,8 +6,12 @@ namespace Edd\Shared;
 
 final class Amount
 {
-    public function __construct(public readonly float $value)
+    public readonly float $value;
+
+    public function __construct(int|float $value)
     {
+        $this->value = (float) $value;
+
         if ($this->value <= 0.0) {
             throw new \RuntimeException('Amount must be greater than 0');
         }

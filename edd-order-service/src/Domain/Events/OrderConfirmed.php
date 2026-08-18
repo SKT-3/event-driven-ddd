@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Domain\Events;
 
+use Edd\OrderService\Domain\OrderId;
 use Edd\Shared\DomainEventInterface;
 
 /**
@@ -12,7 +13,7 @@ use Edd\Shared\DomainEventInterface;
 final class OrderConfirmed implements DomainEventInterface
 {
     public function __construct(
-        public readonly string $orderId,
+        public readonly OrderId $orderId,
     ) {
     }
 
@@ -26,7 +27,7 @@ final class OrderConfirmed implements DomainEventInterface
      */
     public function toPayload(): array
     {
-        return ['orderId' => $this->orderId];
+        return ['orderId' => $this->orderId->id];
     }
 
     /**
@@ -34,6 +35,6 @@ final class OrderConfirmed implements DomainEventInterface
      */
     public static function fromPayload(array $payload): self
     {
-        return new self(OrderEventPayload::requireString($payload, 'orderId'));
+        return new self(new OrderId(OrderEventPayload::requireString($payload, 'orderId')));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Edd\PaymentService\Domain\Events;
 
+use Edd\Shared\Amount;
 use Edd\Shared\DomainEventInterface;
 
 /**
@@ -13,7 +14,7 @@ final class PaymentCharged implements DomainEventInterface
 {
     public function __construct(
         public readonly string $orderId,
-        public readonly float $amount,
+        public readonly Amount $amount,
     ) {
     }
 
@@ -29,7 +30,7 @@ final class PaymentCharged implements DomainEventInterface
     {
         return [
             'orderId' => $this->orderId,
-            'amount' => $this->amount,
+            'amount' => $this->amount->value,
         ];
     }
 
@@ -40,7 +41,7 @@ final class PaymentCharged implements DomainEventInterface
     {
         return new self(
             PaymentEventPayload::requireString($payload, 'orderId'),
-            PaymentEventPayload::requireFloat($payload, 'amount'),
+            new Amount(PaymentEventPayload::requireFloat($payload, 'amount')),
         );
     }
 }
