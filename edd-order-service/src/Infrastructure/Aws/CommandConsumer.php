@@ -9,10 +9,9 @@ use Edd\OrderService\Application\CancelOrder;
 use Edd\OrderService\Application\CancelOrderHandler;
 use Edd\OrderService\Application\ConfirmOrder;
 use Edd\OrderService\Application\ConfirmOrderHandler;
-use Edd\Shared\IdempotencyStoreInterface;
+use Edd\OrderService\Infrastructure\Idempotency\IdempotencyStoreInterface;
+use Edd\OrderService\Infrastructure\Schema\SchemaRegistry;
 use Edd\Shared\Json;
-use Edd\Shared\SagaCommand;
-use Edd\Shared\SchemaRegistry;
 
 final class CommandConsumer
 {
@@ -54,18 +53,18 @@ final class CommandConsumer
                     throw new \RuntimeException('SQS message body is missing');
                 }
 
-                $command = SagaCommand::fromArray(Json::decodeArray($body));
+                $command = IncomingCommand::fromArray(Json::decodeArray($body));
 
                 $this->schemaRegistry->requireValidation($command->payload, $command->type, '1.0');
 
                 match ($command->type) {
                     'ConfirmOrder' => $this->confirmHandler->handle(ConfirmOrder::fromPayload(
                         $command->payload,
-                        $command->correlationId->id,
+                        $command->correlationId,
                     )),
                     'CancelOrder' => $this->cancelHandler->handle(CancelOrder::fromPayload(
                         $command->payload,
-                        $command->correlationId->id,
+                        $command->correlationId,
                     )),
                     default => throw new \RuntimeException("Unknown command type: {$command->type}"),
                 };

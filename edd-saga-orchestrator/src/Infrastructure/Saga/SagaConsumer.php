@@ -14,11 +14,11 @@ use Edd\SagaOrchestrator\Application\Events\SagaOrderPlaced;
 use Edd\SagaOrchestrator\Application\Events\SagaPaymentCharged;
 use Edd\SagaOrchestrator\Application\Events\SagaPaymentFailed;
 use Edd\SagaOrchestrator\Application\SagaOrchestrator;
+use Edd\SagaOrchestrator\Infrastructure\Idempotency\IdempotencyStoreInterface;
+use Edd\SagaOrchestrator\Infrastructure\Schema\SchemaRegistry;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\EventEnvelope;
-use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Json;
-use Edd\Shared\SchemaRegistry;
 
 final class SagaConsumer
 {

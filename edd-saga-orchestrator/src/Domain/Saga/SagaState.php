@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Edd\Shared;
+namespace Edd\SagaOrchestrator\Domain\Saga;
 
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;

@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Edd\Shared;
+namespace Edd\InventoryService\Infrastructure\Aws;
 
 use RuntimeException;
 
-final class SagaCommand
+/**
+ * Local representation of a saga command received on the wire.
+ * The inventory service owns this contract; it does not depend on the saga orchestrator's classes.
+ */
+final class IncomingCommand
 {
     /**
      * @param array<string, mixed> $payload
@@ -15,21 +19,8 @@ final class SagaCommand
         public readonly string $sagaId,
         public readonly string $type,
         public readonly array $payload,
-        public readonly CorrelationId $correlationId,
+        public readonly string $correlationId,
     ) {
-    }
-
-    /**
-     * @return array{sagaId: string, type: string, payload: array<string, mixed>, correlationId: string}
-     */
-    public function toArray(): array
-    {
-        return [
-            'sagaId' => $this->sagaId,
-            'type' => $this->type,
-            'payload' => $this->payload,
-            'correlationId' => $this->correlationId->id,
-        ];
     }
 
     /**
@@ -37,12 +28,12 @@ final class SagaCommand
      */
     public static function fromArray(array $data): self
     {
-        $sagaId = self::requireString($data, 'sagaId');
-        $type = self::requireString($data, 'type');
-        $payload = self::requireArray($data, 'payload');
-        $correlationId = self::requireString($data, 'correlationId');
-
-        return new self($sagaId, $type, $payload, new CorrelationId($correlationId));
+        return new self(
+            self::requireString($data, 'sagaId'),
+            self::requireString($data, 'type'),
+            self::requireArray($data, 'payload'),
+            self::requireString($data, 'correlationId'),
+        );
     }
 
     /**

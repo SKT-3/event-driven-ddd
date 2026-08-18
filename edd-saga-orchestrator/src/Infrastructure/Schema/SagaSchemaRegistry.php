@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Infrastructure\Schema;
 
-use Edd\Shared\Schema;
-use Edd\Shared\SchemaRegistry;
+use Edd\SagaOrchestrator\Infrastructure\Schema\Schema;
+use Edd\SagaOrchestrator\Infrastructure\Schema\SchemaRegistry;
 
 final class SagaSchemaRegistry extends SchemaRegistry
 {

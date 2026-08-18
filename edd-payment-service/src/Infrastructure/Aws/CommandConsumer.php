@@ -9,10 +9,9 @@ use Edd\PaymentService\Application\ChargePayment;
 use Edd\PaymentService\Application\ChargePaymentHandler;
 use Edd\PaymentService\Application\RefundPayment;
 use Edd\PaymentService\Application\RefundPaymentHandler;
-use Edd\Shared\IdempotencyStoreInterface;
+use Edd\PaymentService\Infrastructure\Idempotency\IdempotencyStoreInterface;
+use Edd\PaymentService\Infrastructure\Schema\SchemaRegistry;
 use Edd\Shared\Json;
-use Edd\Shared\SagaCommand;
-use Edd\Shared\SchemaRegistry;
 
 final class CommandConsumer
 {
@@ -54,18 +53,18 @@ final class CommandConsumer
                     throw new \RuntimeException('SQS message body is missing');
                 }
 
-                $command = SagaCommand::fromArray(Json::decodeArray($body));
+                $command = IncomingCommand::fromArray(Json::decodeArray($body));
 
                 $this->schemaRegistry->requireValidation($command->payload, $command->type, '1.0');
 
                 match ($command->type) {
                     'ChargePayment' => $this->chargeHandler->handle(ChargePayment::fromPayload(
                         $command->payload,
-                        $command->correlationId->id,
+                        $command->correlationId,
                     )),
                     'RefundPayment' => $this->refundHandler->handle(RefundPayment::fromPayload(
                         $command->payload,
-                        $command->correlationId->id,
+                        $command->correlationId,
                     )),
                     default => throw new \RuntimeException("Unknown command type: {$command->type}"),
                 };

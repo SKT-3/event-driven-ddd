@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Edd\OrderService\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Edd\OrderService\Domain\Amount;
+use Edd\OrderService\Domain\CustomerId;
 use Edd\OrderService\Domain\Events\OrderCancelled;
 use Edd\OrderService\Domain\Events\OrderConfirmed;
 use Edd\OrderService\Domain\Events\OrderPlaced;
 use Edd\OrderService\Domain\Exception\InvalidStatusTransitionException;
-use Edd\Shared\Amount;
-use Edd\Shared\CustomerId;
+use Edd\OrderService\Domain\ProductId;
+use Edd\OrderService\Domain\Quantity;
 use Edd\Shared\DomainEventInterface;
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'orders')]

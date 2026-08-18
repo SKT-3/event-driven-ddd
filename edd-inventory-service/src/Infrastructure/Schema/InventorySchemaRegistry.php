@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Edd\InventoryService\Infrastructure\Schema;
 
-use Edd\Shared\Schema;
-use Edd\Shared\SchemaRegistry;
+use Edd\InventoryService\Infrastructure\Schema\Schema;
+use Edd\InventoryService\Infrastructure\Schema\SchemaRegistry;
 
 final class InventorySchemaRegistry extends SchemaRegistry
 {

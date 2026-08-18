@@ -6,8 +6,8 @@ namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 
 use AsyncAws\Sqs\SqsClient;
 use Doctrine\DBAL\Connection;
+use Edd\SagaOrchestrator\Application\SagaCommand;
 use Edd\Shared\Json;
-use Edd\Shared\SagaCommand;
 
 final class SagaCommandRelay
 {

@@ -9,10 +9,9 @@ use Edd\InventoryService\Application\ReleaseInventory;
 use Edd\InventoryService\Application\ReleaseInventoryHandler;
 use Edd\InventoryService\Application\ReserveInventory;
 use Edd\InventoryService\Application\ReserveInventoryHandler;
-use Edd\Shared\IdempotencyStoreInterface;
+use Edd\InventoryService\Infrastructure\Idempotency\IdempotencyStoreInterface;
+use Edd\InventoryService\Infrastructure\Schema\SchemaRegistry;
 use Edd\Shared\Json;
-use Edd\Shared\SagaCommand;
-use Edd\Shared\SchemaRegistry;
 
 final class CommandConsumer
 {
@@ -54,18 +53,18 @@ final class CommandConsumer
                     throw new \RuntimeException('SQS message body is missing');
                 }
 
-                $command = SagaCommand::fromArray(Json::decodeArray($body));
+                $command = IncomingCommand::fromArray(Json::decodeArray($body));
 
                 $this->schemaRegistry->requireValidation($command->payload, $command->type, '1.0');
 
                 match ($command->type) {
                     'ReserveInventory' => $this->reserveHandler->handle(ReserveInventory::fromPayload(
                         $command->payload,
-                        $command->correlationId->id,
+                        $command->correlationId,
                     )),
                     'ReleaseInventory' => $this->releaseHandler->handle(ReleaseInventory::fromPayload(
                         $command->payload,
-                        $command->correlationId->id,
+                        $command->correlationId,
                     )),
                     default => throw new \RuntimeException("Unknown command type: {$command->type}"),
                 };

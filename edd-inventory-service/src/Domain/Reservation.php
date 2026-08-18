@@ -8,9 +8,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Edd\InventoryService\Domain\Events\InventoryReleased;
 use Edd\InventoryService\Domain\Events\InventoryReservationFailed;
 use Edd\InventoryService\Domain\Events\InventoryReserved;
+use Edd\InventoryService\Domain\ProductId;
+use Edd\InventoryService\Domain\Quantity;
 use Edd\Shared\DomainEventInterface;
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'reservations')]

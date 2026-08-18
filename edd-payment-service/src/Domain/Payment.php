@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Edd\PaymentService\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Edd\PaymentService\Domain\Amount;
 use Edd\PaymentService\Domain\Events\PaymentCharged;
 use Edd\PaymentService\Domain\Events\PaymentFailed;
 use Edd\PaymentService\Domain\Events\PaymentRefunded;
-use Edd\Shared\Amount;
 use Edd\Shared\DomainEventInterface;
 
 #[ORM\Entity]

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Edd\PaymentService\Infrastructure\Schema;
 
-use Edd\Shared\Schema;
-use Edd\Shared\SchemaRegistry;
+use Edd\PaymentService\Infrastructure\Schema\Schema;
+use Edd\PaymentService\Infrastructure\Schema\SchemaRegistry;
 
 final class PaymentSchemaRegistry extends SchemaRegistry
 {

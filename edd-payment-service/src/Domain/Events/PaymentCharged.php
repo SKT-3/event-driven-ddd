@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Edd\PaymentService\Domain\Events;
 
-use Edd\Shared\Amount;
+use Edd\PaymentService\Domain\Amount;
 use Edd\Shared\DomainEventInterface;
 
 /**

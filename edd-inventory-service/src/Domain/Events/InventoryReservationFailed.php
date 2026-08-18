@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Edd\InventoryService\Domain\Events;
 
+use Edd\InventoryService\Domain\ProductId;
+use Edd\InventoryService\Domain\Quantity;
 use Edd\Shared\DomainEventInterface;
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
 
 /**
  * @phpstan-type InventoryReservationFailedPayload array{orderId: string, productId: string, quantity: int, reason: string}

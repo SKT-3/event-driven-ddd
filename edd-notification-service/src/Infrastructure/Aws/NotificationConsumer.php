@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Edd\NotificationService\Infrastructure\Aws;
 
 use AsyncAws\Sqs\SqsClient;
-use DateTimeImmutable;
+use Edd\NotificationService\Application\NotificationRecord;
 use Edd\NotificationService\Application\NotificationRepository;
 use Edd\NotificationService\Domain\Notification;
+use Edd\NotificationService\Infrastructure\Idempotency\IdempotencyStoreInterface;
 use Edd\Shared\EventEnvelope;
-use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Infrastructure\Database\Transaction;
 use Edd\Shared\Json;
 
@@ -45,9 +45,9 @@ final class NotificationConsumer
                 }
 
                 $envelope = EventEnvelope::fromArray(Json::decodeArray($body['Message']));
-                $messageId = $envelope->messageId->id;
+                $record = NotificationRecord::fromEnvelope($envelope);
 
-                if ($this->idempotency->isProcessed($messageId, 'notification-service')) {
+                if ($this->idempotency->isProcessed($record->messageId, 'notification-service')) {
                     $this->delete($message->getReceiptHandle());
                     continue;
                 }
@@ -55,12 +55,12 @@ final class NotificationConsumer
                 $this->transaction->begin();
                 $transactionActive = true;
                 $this->notificationRepository->add(new Notification(
-                    $messageId,
-                    $envelope->toArray(),
+                    $record->messageId,
+                    $record->content,
                     'received',
-                    new DateTimeImmutable(),
+                    $record->receivedAt,
                 ));
-                $this->idempotency->markProcessed($messageId, 'notification-service');
+                $this->idempotency->markProcessed($record->messageId, 'notification-service');
                 $this->transaction->commit();
 
                 $this->delete($message->getReceiptHandle());

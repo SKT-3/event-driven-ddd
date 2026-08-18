@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Edd\InventoryService\Infrastructure\Idempotency;
 
 use Doctrine\DBAL\Connection;
-use Edd\Shared\IdempotencyStoreInterface;
+use Edd\InventoryService\Infrastructure\Idempotency\IdempotencyStoreInterface;
 
 final class DbalIdempotencyStore implements IdempotencyStoreInterface
 {

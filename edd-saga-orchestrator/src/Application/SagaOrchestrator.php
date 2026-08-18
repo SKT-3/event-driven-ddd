@@ -13,12 +13,11 @@ use Edd\SagaOrchestrator\Application\Events\SagaOrderPlaced;
 use Edd\SagaOrchestrator\Application\Events\SagaPaymentCharged;
 use Edd\SagaOrchestrator\Application\Events\SagaPaymentFailed;
 use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
+use Edd\SagaOrchestrator\Domain\Saga\SagaState;
+use Edd\SagaOrchestrator\Domain\Saga\SagaStatus;
 use Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandOutbox;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\Infrastructure\Database\Transaction;
-use Edd\Shared\SagaCommand;
-use Edd\Shared\SagaState;
-use Edd\Shared\SagaStatus;
 
 final class SagaOrchestrator
 {
@@ -26,6 +25,7 @@ final class SagaOrchestrator
         private Transaction $transaction,
         private SagaRepository $repository,
         private SagaCommandOutbox $outbox,
+        private SagaCommandFactory $commandFactory,
     ) {
     }
 
@@ -43,14 +43,11 @@ final class SagaOrchestrator
         $this->transaction->begin();
         try {
             $this->repository->add($state);
-            $this->outbox->append(new SagaCommand(
+            $this->outbox->append($this->commandFactory->reserveInventory(
                 $sagaId,
-                'ReserveInventory',
-                [
-                    'orderId' => $event->orderId,
-                    'productId' => $event->productId,
-                    'quantity' => $event->quantity,
-                ],
+                $event->orderId,
+                $event->productId,
+                $event->quantity,
                 $correlationId,
             ), $correlationId);
             $this->transaction->commit();
@@ -64,13 +61,10 @@ final class SagaOrchestrator
     {
         $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::INVENTORY_RESERVED;
-            $this->outbox->append(new SagaCommand(
+            $this->outbox->append($this->commandFactory->chargePayment(
                 $state->sagaId,
-                'ChargePayment',
-                [
-                    'orderId' => $state->aggregateId,
-                    'amount' => (new SagaContext($state->context))->amount,
-                ],
+                $state->aggregateId,
+                (new SagaContext($state->context))->amount,
                 $correlationId,
             ), $correlationId);
         });
@@ -80,13 +74,10 @@ final class SagaOrchestrator
     {
         $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::FAILED;
-            $this->outbox->append(new SagaCommand(
+            $this->outbox->append($this->commandFactory->cancelOrder(
                 $state->sagaId,
-                'CancelOrder',
-                [
-                    'orderId' => $state->aggregateId,
-                    'reason' => 'Inventory reservation failed',
-                ],
+                $state->aggregateId,
+                'Inventory reservation failed',
                 $correlationId,
             ), $correlationId);
         });
@@ -96,12 +87,9 @@ final class SagaOrchestrator
     {
         $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::PAYMENT_CHARGED;
-            $this->outbox->append(new SagaCommand(
+            $this->outbox->append($this->commandFactory->confirmOrder(
                 $state->sagaId,
-                'ConfirmOrder',
-                [
-                    'orderId' => $state->aggregateId,
-                ],
+                $state->aggregateId,
                 $correlationId,
             ), $correlationId);
         });
@@ -111,12 +99,9 @@ final class SagaOrchestrator
     {
         $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
             $state->status = SagaStatus::COMPENSATING;
-            $this->outbox->append(new SagaCommand(
+            $this->outbox->append($this->commandFactory->releaseInventory(
                 $state->sagaId,
-                'ReleaseInventory',
-                [
-                    'orderId' => $state->aggregateId,
-                ],
+                $state->aggregateId,
                 $correlationId,
             ), $correlationId);
         });
@@ -125,13 +110,10 @@ final class SagaOrchestrator
     public function onInventoryReleased(SagaInventoryReleased $event, CorrelationId $correlationId): void
     {
         $this->transition($event->orderId, function (SagaState $state) use ($correlationId) {
-            $this->outbox->append(new SagaCommand(
+            $this->outbox->append($this->commandFactory->cancelOrder(
                 $state->sagaId,
-                'CancelOrder',
-                [
-                    'orderId' => $state->aggregateId,
-                    'reason' => 'Payment failed, inventory released',
-                ],
+                $state->aggregateId,
+                'Payment failed, inventory released',
                 $correlationId,
             ), $correlationId);
         });

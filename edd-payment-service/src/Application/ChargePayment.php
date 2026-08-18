@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Edd\PaymentService\Application;
 
-use Edd\Shared\Amount;
+use Edd\PaymentService\Domain\Amount;
 
 /**
  * @phpstan-type ChargePaymentPayload array{orderId: string, amount: float}

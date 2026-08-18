@@ -42,5 +42,5 @@ services:
         arguments:
             $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(ANALYTICS_QUEUE)%'
 
-    Edd\Shared\IdempotencyStoreInterface:
+    Edd\AnalyticsService\Infrastructure\Idempotency\IdempotencyStoreInterface:
         alias: Edd\AnalyticsService\Infrastructure\Idempotency\DbalIdempotencyStore

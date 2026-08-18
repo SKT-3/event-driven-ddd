@@ -7,7 +7,7 @@ namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 use Doctrine\ORM\EntityManager;
 use Edd\SagaOrchestrator\Domain\Exception\SagaNotFoundException;
 use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
-use Edd\Shared\SagaState;
+use Edd\SagaOrchestrator\Domain\Saga\SagaState;
 
 final class DoctrineSagaRepository implements SagaRepository
 {

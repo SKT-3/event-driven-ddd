@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Edd\SagaOrchestrator\Infrastructure\Saga;
 
 use Doctrine\DBAL\Connection;
+use Edd\SagaOrchestrator\Application\SagaCommand;
+use Edd\SagaOrchestrator\Infrastructure\Outbox\OutboxEntry;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\MessageId;
-use Edd\Shared\OutboxEntry;
-use Edd\Shared\SagaCommand;
 
 final class SagaCommandOutbox
 {

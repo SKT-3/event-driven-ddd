@@ -18,7 +18,7 @@ services:
         factory: ['Edd\Shared\Infrastructure\Database\EntityManagerFactory', 'create']
         arguments:
             $url: '%env(resolve:DATABASE_URL)%'
-            $entityPaths: ['%kernel.project_dir%/src/Domain', '%kernel.project_dir%/../edd-shared/src']
+            $entityPaths: ['%kernel.project_dir%/src/Domain']
 
     Doctrine\DBAL\Connection:
         factory: ['@Doctrine\ORM\EntityManager', 'getConnection']
@@ -29,7 +29,7 @@ services:
     Edd\SagaOrchestrator\Domain\Saga\SagaRepository:
         alias: Edd\SagaOrchestrator\Infrastructure\Saga\DoctrineSagaRepository
 
-    Edd\Shared\SchemaRegistry:
+    Edd\SagaOrchestrator\Infrastructure\Schema\SchemaRegistry:
         alias: Edd\SagaOrchestrator\Infrastructure\Schema\SagaSchemaRegistry
 
     AsyncAws\Sqs\SqsClient:
@@ -51,5 +51,5 @@ services:
             $paymentQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(PAYMENT_COMMANDS_QUEUE)%'
             $orderQueueUrl: 'http://127.0.0.1:4566/000000000000/%env(ORDER_COMMANDS_QUEUE)%'
 
-    Edd\Shared\IdempotencyStoreInterface:
+    Edd\SagaOrchestrator\Infrastructure\Idempotency\IdempotencyStoreInterface:
         alias: Edd\SagaOrchestrator\Infrastructure\Idempotency\DbalIdempotencyStore

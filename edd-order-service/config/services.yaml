@@ -63,8 +63,8 @@ services:
         arguments:
             $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(ORDER_COMMANDS_QUEUE)%'
 
-    Edd\Shared\IdempotencyStoreInterface:
+    Edd\OrderService\Infrastructure\Idempotency\IdempotencyStoreInterface:
         alias: Edd\OrderService\Infrastructure\Idempotency\DbalIdempotencyStore
 
-    Edd\Shared\SchemaRegistry:
-        class: Edd\OrderService\Infrastructure\Schema\OrderSchemaRegistry
+    Edd\OrderService\Infrastructure\Schema\SchemaRegistry:
+        alias: Edd\OrderService\Infrastructure\Schema\OrderSchemaRegistry

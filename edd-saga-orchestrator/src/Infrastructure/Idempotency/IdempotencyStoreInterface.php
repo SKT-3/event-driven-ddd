@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Edd\Shared;
+namespace Edd\SagaOrchestrator\Infrastructure\Idempotency;
 
 interface IdempotencyStoreInterface
 {

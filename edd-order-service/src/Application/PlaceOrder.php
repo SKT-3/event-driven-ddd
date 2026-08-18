@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Application;
 
-use Edd\Shared\Amount;
-use Edd\Shared\CustomerId;
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
+use Edd\OrderService\Domain\Amount;
+use Edd\OrderService\Domain\CustomerId;
+use Edd\OrderService\Domain\ProductId;
+use Edd\OrderService\Domain\Quantity;
 
 final class PlaceOrder
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Edd\Shared;
+namespace Edd\PaymentService\Domain;
 
 final class Amount
 {

@@ -42,5 +42,5 @@ services:
             $key: '%env(AWS_ACCESS_KEY_ID)%'
             $secret: '%env(AWS_SECRET_ACCESS_KEY)%'
 
-    Edd\Shared\IdempotencyStoreInterface:
+    Edd\NotificationService\Infrastructure\Idempotency\IdempotencyStoreInterface:
         alias: Edd\NotificationService\Infrastructure\Idempotency\DbalIdempotencyStore

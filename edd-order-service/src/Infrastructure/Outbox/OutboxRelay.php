@@ -9,11 +9,11 @@ use AsyncAws\Sns\SnsClient;
 use AsyncAws\Sqs\SqsClient;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Edd\OrderService\Infrastructure\Schema\SchemaRegistry;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\EventEnvelope;
 use Edd\Shared\Json;
 use Edd\Shared\MessageId;
-use Edd\Shared\SchemaRegistry;
 
 final class OutboxRelay
 {

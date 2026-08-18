@@ -6,11 +6,11 @@ namespace Edd\OrderService\UI\Console;
 
 use Edd\OrderService\Application\PlaceOrder;
 use Edd\OrderService\Application\PlaceOrderHandler;
-use Edd\Shared\Amount;
+use Edd\OrderService\Domain\Amount;
+use Edd\OrderService\Domain\CustomerId;
+use Edd\OrderService\Domain\ProductId;
+use Edd\OrderService\Domain\Quantity;
 use Edd\Shared\CorrelationId;
-use Edd\Shared\CustomerId;
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;

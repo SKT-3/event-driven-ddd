@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Infrastructure\Schema;
 
-use Edd\Shared\Schema;
-use Edd\Shared\SchemaRegistry;
+use Edd\OrderService\Infrastructure\Schema\Schema;
+use Edd\OrderService\Infrastructure\Schema\SchemaRegistry;
 
 final class OrderSchemaRegistry extends SchemaRegistry
 {

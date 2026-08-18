@@ -44,8 +44,8 @@ services:
         arguments:
             $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(PAYMENT_COMMANDS_QUEUE)%'
 
-    Edd\Shared\IdempotencyStoreInterface:
+    Edd\PaymentService\Infrastructure\Idempotency\IdempotencyStoreInterface:
         alias: Edd\PaymentService\Infrastructure\Idempotency\DbalIdempotencyStore
 
-    Edd\Shared\SchemaRegistry:
-        class: Edd\PaymentService\Infrastructure\Schema\PaymentSchemaRegistry
+    Edd\PaymentService\Infrastructure\Schema\SchemaRegistry:
+        alias: Edd\PaymentService\Infrastructure\Schema\PaymentSchemaRegistry

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Edd\OrderService\Domain\Events;
 
+use Edd\OrderService\Domain\Amount;
+use Edd\OrderService\Domain\CustomerId;
 use Edd\OrderService\Domain\OrderId;
-use Edd\Shared\Amount;
-use Edd\Shared\CustomerId;
+use Edd\OrderService\Domain\ProductId;
+use Edd\OrderService\Domain\Quantity;
 use Edd\Shared\DomainEventInterface;
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
 
 /**
  * @phpstan-type OrderPlacedPayload array{orderId: string, customerId: string, productId: string, quantity: int, amount: float}

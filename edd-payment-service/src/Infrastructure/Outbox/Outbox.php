@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Edd\PaymentService\Infrastructure\Outbox;
 
 use Doctrine\DBAL\Connection;
+use Edd\PaymentService\Infrastructure\Outbox\OutboxEntry;
 use Edd\Shared\CorrelationId;
 use Edd\Shared\DomainEventInterface;
 use Edd\Shared\Json;
 use Edd\Shared\MessageId;
-use Edd\Shared\OutboxEntry;
 
 final class Outbox
 {

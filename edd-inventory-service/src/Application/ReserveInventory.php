@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Edd\InventoryService\Application;
 
-use Edd\Shared\ProductId;
-use Edd\Shared\Quantity;
+use Edd\InventoryService\Domain\ProductId;
+use Edd\InventoryService\Domain\Quantity;
 
 /**
  * @phpstan-type ReserveInventoryPayload array{orderId: string, productId: string, quantity: int}

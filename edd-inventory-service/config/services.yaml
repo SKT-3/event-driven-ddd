@@ -44,8 +44,8 @@ services:
         arguments:
             $queueUrl: 'http://127.0.0.1:4566/000000000000/%env(INVENTORY_COMMANDS_QUEUE)%'
 
-    Edd\Shared\IdempotencyStoreInterface:
+    Edd\InventoryService\Infrastructure\Idempotency\IdempotencyStoreInterface:
         alias: Edd\InventoryService\Infrastructure\Idempotency\DbalIdempotencyStore
 
-    Edd\Shared\SchemaRegistry:
-        class: Edd\InventoryService\Infrastructure\Schema\InventorySchemaRegistry
+    Edd\InventoryService\Infrastructure\Schema\SchemaRegistry:
+        alias: Edd\InventoryService\Infrastructure\Schema\InventorySchemaRegistry

@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Edd\Shared;
+namespace Edd\OrderService\Infrastructure\Aws;
 
 use RuntimeException;
 
-final class SagaReply
+/**
+ * Local representation of a saga command received on the wire.
+ * The order service owns this contract; it does not depend on the saga orchestrator's classes.
+ */
+final class IncomingCommand
 {
     /**
      * @param array<string, mixed> $payload
@@ -15,21 +19,8 @@ final class SagaReply
         public readonly string $sagaId,
         public readonly string $type,
         public readonly array $payload,
-        public readonly CorrelationId $correlationId,
+        public readonly string $correlationId,
     ) {
-    }
-
-    /**
-     * @return array{sagaId: string, type: string, payload: array<string, mixed>, correlationId: string}
-     */
-    public function toArray(): array
-    {
-        return [
-            'sagaId' => $this->sagaId,
-            'type' => $this->type,
-            'payload' => $this->payload,
-            'correlationId' => $this->correlationId->id,
-        ];
     }
 
     /**
@@ -41,7 +32,7 @@ final class SagaReply
             self::requireString($data, 'sagaId'),
             self::requireString($data, 'type'),
             self::requireArray($data, 'payload'),
-            new CorrelationId(self::requireString($data, 'correlationId')),
+            self::requireString($data, 'correlationId'),
         );
     }
 

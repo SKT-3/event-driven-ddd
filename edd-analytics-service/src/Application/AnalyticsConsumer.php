@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Edd\AnalyticsService\Application;
 
 use AsyncAws\Sqs\SqsClient;
-use DateTimeImmutable;
+use Edd\AnalyticsService\Application\Events\AnalyticsEventRecord;
 use Edd\AnalyticsService\Domain\AnalyticsEvent;
+use Edd\AnalyticsService\Infrastructure\Idempotency\IdempotencyStoreInterface;
 use Edd\Shared\EventEnvelope;
-use Edd\Shared\IdempotencyStoreInterface;
 use Edd\Shared\Infrastructure\Database\Transaction;
 use Edd\Shared\Json;
 
@@ -50,9 +50,9 @@ final class AnalyticsConsumer
                 $detail = $this->ensureArray($event, 'detail');
 
                 $envelope = EventEnvelope::fromArray($detail);
-                $messageId = $envelope->messageId->id;
+                $record = AnalyticsEventRecord::fromEnvelope($envelope, $source, $detailType, $detail);
 
-                if ($this->idempotency->isProcessed($messageId, self::CONSUMER_NAME)) {
+                if ($this->idempotency->isProcessed($record->messageId, self::CONSUMER_NAME)) {
                     $this->delete($message->getReceiptHandle());
                     continue;
                 }
@@ -60,13 +60,13 @@ final class AnalyticsConsumer
                 $this->transaction->begin();
                 $transactionActive = true;
                 $this->analyticsEventRepository->add(new AnalyticsEvent(
-                    $messageId,
-                    $source,
-                    $detailType,
-                    $detail,
-                    new DateTimeImmutable(),
+                    $record->messageId,
+                    $record->source,
+                    $record->detailType,
+                    $record->payload,
+                    $record->recordedAt,
                 ));
-                $this->idempotency->markProcessed($messageId, self::CONSUMER_NAME);
+                $this->idempotency->markProcessed($record->messageId, self::CONSUMER_NAME);
                 $this->transaction->commit();
 
                 $this->delete($message->getReceiptHandle());

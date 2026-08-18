@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Edd\SagaOrchestrator\Domain\Saga;
 
-use Edd\Shared\SagaState;
+use Edd\SagaOrchestrator\Domain\Saga\SagaState;
 
 interface SagaRepository
 {
