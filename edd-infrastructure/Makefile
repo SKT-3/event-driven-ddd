@@ -7,7 +7,7 @@ down:
 	docker compose down -v
 
 init:
-	docker exec edd-localstack /etc/localstack/init/ready.d/init-aws.sh
+	docker exec edd-localstack sh /etc/localstack/init/ready.d/init-aws.sh
 
 logs:
 	docker compose logs -f
