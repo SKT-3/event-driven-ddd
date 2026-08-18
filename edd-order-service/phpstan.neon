@@ -3,5 +3,5 @@ parameters:
     paths:
         - src
     excludePaths:
-        - var
-        - vendor
+        - var (?)
+        - vendor (?)
