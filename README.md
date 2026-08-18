@@ -15,103 +15,27 @@ A reproducible, Docker-based portfolio project demonstrating **event-driven arch
 - PHPStan level 10 on every service
 - PHP-CS-Fixer linting in CI
 
-## Architecture overview
+## Architecture & saga flow
+
+A single saga orchestrates the order, inventory and payment bounded contexts. Solid arrows are the happy path; dashed arrows show the compensation path when payment fails.
 
 ```mermaid
-flowchart LR
-    Client([Client / CLI])
+flowchart TD
+    Start([Place order]) --> OS[Order Service]
+    OS -->|OrderPlaced| SAGA[Saga Orchestrator]
+    SAGA -->|ReserveInventory| INV[Inventory Service]
+    INV -->|InventoryReserved| SAGA
+    SAGA -->|ChargePayment| PAY[Payment Service]
+    PAY -->|PaymentCharged| SAGA
+    SAGA -->|ConfirmOrder| OS
+    OS -->|OrderConfirmed| SAGA
+    SAGA -->|SNS / EventBridge| OUT[Notification & Analytics]
+    SAGA --> End([Done])
 
-    subgraph BoundedContexts [Bounded contexts]
-        OS[Order Service]
-        IS[Inventory Service]
-        PS[Payment Service]
-        SAGA[Saga Orchestrator]
-        NS[Notification Service]
-        AS[Analytics Service]
-    end
-
-    Client -->|place order| OS
-    OS -->|persist + outbox| ODB[(PostgreSQL orders)]
-    OS --> OR[Outbox Relay]
-    OR -->|OrderPlaced| SQS1[SQS order events]
-
-    SAGA --> SDB[(PostgreSQL saga)]
-    SAGA --> COR[Command Outbox]
-
-    SQS1 --> SAGA
-    SAGA -->|ReserveInventory| SQS2[SQS inventory commands]
-    SQS2 --> IS
-    IS -->|InventoryReserved / InventoryReservationFailed| SQS3[SQS inventory replies]
-    SQS3 --> SAGA
-
-    SAGA -->|ChargePayment| SQS4[SQS payment commands]
-    SQS4 --> PS
-    PS -->|PaymentCharged / PaymentFailed| SQS5[SQS payment replies]
-    SQS5 --> SAGA
-
-    SAGA -->|ConfirmOrder / CancelOrder| SQS6[SQS order commands]
-    SQS6 --> OS
-
-    COR --> SQS2
-    COR --> SQS4
-    COR --> SQS6
-
-    SAGA -->|OrderConfirmed / OrderCancelled| SNS[SNS notifications]
-    SNS --> NS
-
-    SAGA -->|OrderConfirmed / OrderCancelled| EB[EventBridge]
-    EB --> AS
-
-    OS -->|DLQ| DLQ[Dead-letter queues]
-    IS -->|DLQ| DLQ
-    PS -->|DLQ| DLQ
-    SAGA -->|DLQ| DLQ
-    NS -->|DLQ| DLQ
-    AS -->|DLQ| DLQ
-```
-
-## Saga flow
-
-The saga coordinates a single business transaction across the order, inventory and payment services. Every state change and outbox entry is persisted in the same database transaction.
-
-### Happy path
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant O as Order Service
-    participant S as Saga Orchestrator
-    participant I as Inventory Service
-    participant P as Payment Service
-
-    O->>S: OrderPlaced
-    S->>I: ReserveInventory
-    I-->>S: InventoryReserved
-    S->>P: ChargePayment
-    P-->>S: PaymentCharged
-    S->>O: ConfirmOrder
-    O-->>S: OrderConfirmed
-```
-
-### Failure / compensation path
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant O as Order Service
-    participant S as Saga Orchestrator
-    participant I as Inventory Service
-    participant P as Payment Service
-
-    O->>S: OrderPlaced
-    S->>I: ReserveInventory
-    I-->>S: InventoryReserved
-    S->>P: ChargePayment
-    P-->>S: PaymentFailed
-    S->>I: ReleaseInventory
-    I-->>S: InventoryReleased
-    S->>O: CancelOrder
-    O-->>S: OrderCancelled
+    PAY -.->|PaymentFailed| SAGA
+    SAGA -.->|ReleaseInventory| INV
+    SAGA -.->|CancelOrder| OS
+    OS -->|OrderCancelled| SAGA
 ```
 
 ## Repositories in this monorepo
