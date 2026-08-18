@@ -44,16 +44,19 @@ final class Payment
 
     public static function charge(PaymentId $id, string $orderId, float $amount): self
     {
+        if ($amount >= 1000.0 || \str_starts_with($orderId, 'FAIL')) {
+            $reason = $amount >= 1000.0
+                ? 'Payment amount exceeds limit'
+                : 'Order flagged for failure';
+
+            $payment = new self($id, $orderId, $amount, PaymentStatus::FAILED);
+            $payment->record(new PaymentFailed($orderId, $reason));
+
+            return $payment;
+        }
+
         $payment = new self($id, $orderId, $amount, PaymentStatus::CHARGED);
         $payment->record(new PaymentCharged($orderId, $amount));
-
-        return $payment;
-    }
-
-    public static function fail(PaymentId $id, string $orderId, string $reason): self
-    {
-        $payment = new self($id, $orderId, 0.0, PaymentStatus::FAILED);
-        $payment->record(new PaymentFailed($orderId, $reason));
 
         return $payment;
     }

@@ -15,10 +15,10 @@ use Edd\SagaOrchestrator\Application\Events\SagaPaymentFailed;
 use Edd\SagaOrchestrator\Domain\Saga\SagaRepository;
 use Edd\SagaOrchestrator\Infrastructure\Saga\SagaCommandOutbox;
 use Edd\Shared\CorrelationId;
+use Edd\Shared\Infrastructure\Database\Transaction;
 use Edd\Shared\SagaCommand;
 use Edd\Shared\SagaState;
 use Edd\Shared\SagaStatus;
-use Edd\Shared\Infrastructure\Database\Transaction;
 
 final class SagaOrchestrator
 {

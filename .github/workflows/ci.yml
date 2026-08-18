@@ -32,6 +32,10 @@ jobs:
           docker exec edd-php composer install -d /workspace/edd-notification-service --no-interaction
           docker exec edd-php composer install -d /workspace/edd-analytics-service --no-interaction
 
+      - name: Run cs-fixer lint
+        working-directory: edd-infrastructure
+        run: make lint
+
       - name: Run PHPStan
         working-directory: edd-infrastructure
         run: make phpstan

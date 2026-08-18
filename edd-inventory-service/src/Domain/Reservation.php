@@ -6,8 +6,8 @@ namespace Edd\InventoryService\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Edd\InventoryService\Domain\Events\InventoryReleased;
-use Edd\InventoryService\Domain\Events\InventoryReserved;
 use Edd\InventoryService\Domain\Events\InventoryReservationFailed;
+use Edd\InventoryService\Domain\Events\InventoryReserved;
 use Edd\Shared\DomainEventInterface;
 
 #[ORM\Entity]
@@ -49,16 +49,19 @@ final class Reservation
 
     public static function reserve(ReservationId $id, string $orderId, string $productId, int $quantity): self
     {
+        if ($productId === 'FAIL' || $quantity > 100) {
+            $reason = $productId === 'FAIL'
+                ? 'Product flagged as failure'
+                : 'Quantity exceeds 100';
+
+            $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::FAILED);
+            $reservation->record(new InventoryReservationFailed($orderId, $productId, $quantity, $reason));
+
+            return $reservation;
+        }
+
         $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::RESERVED);
         $reservation->record(new InventoryReserved($orderId, $productId, $quantity, $id->id));
-
-        return $reservation;
-    }
-
-    public static function fail(ReservationId $id, string $orderId, string $productId, int $quantity, string $reason): self
-    {
-        $reservation = new self($id, $orderId, $productId, $quantity, InventoryStatus::FAILED);
-        $reservation->record(new InventoryReservationFailed($orderId, $productId, $quantity, $reason));
 
         return $reservation;
     }

@@ -75,7 +75,7 @@ final class SagaCommand
         $result = [];
         foreach ($value as $k => $v) {
             if (!\is_string($k)) {
-                throw new RuntimeException("Expected payload keys to be strings");
+                throw new RuntimeException('Expected payload keys to be strings');
             }
             $result[$k] = $v;
         }

@@ -26,15 +26,7 @@ final class ReserveInventoryHandler
         try {
             $id = ReservationId::generate();
 
-            if ($command->productId === 'FAIL' || $command->quantity > 100) {
-                $reason = $command->productId === 'FAIL'
-                    ? 'Product flagged as failure'
-                    : 'Quantity exceeds 100';
-
-                $reservation = Reservation::fail($id, $command->orderId, $command->productId, $command->quantity, $reason);
-            } else {
-                $reservation = Reservation::reserve($id, $command->orderId, $command->productId, $command->quantity);
-            }
+            $reservation = Reservation::reserve($id, $command->orderId, $command->productId, $command->quantity);
 
             $this->reservationRepository->add($reservation);
 

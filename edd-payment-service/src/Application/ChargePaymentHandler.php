@@ -26,15 +26,7 @@ final class ChargePaymentHandler
         try {
             $id = PaymentId::generate();
 
-            if ($command->amount >= 1000.0 || \str_starts_with($command->orderId, 'FAIL')) {
-                $reason = $command->amount >= 1000.0
-                    ? 'Payment amount exceeds limit'
-                    : 'Order flagged for failure';
-
-                $payment = Payment::fail($id, $command->orderId, $reason);
-            } else {
-                $payment = Payment::charge($id, $command->orderId, $command->amount);
-            }
+            $payment = Payment::charge($id, $command->orderId, $command->amount);
 
             $this->paymentRepository->add($payment);
 

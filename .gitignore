@@ -13,3 +13,6 @@ Thumbs.db
 # Local env
 .env.local
 .env.*.local
+
+# Tooling cache
+.php-cs-fixer.cache
