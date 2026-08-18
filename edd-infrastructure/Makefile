@@ -1,19 +1,19 @@
 .PHONY: up down init logs ps health test-queues test-happy test-fail phpstan lint cs-fix
 
 up:
-	docker-compose up -d
+	docker compose up -d
 
 down:
-	docker-compose down -v
+	docker compose down -v
 
 init:
 	docker exec edd-localstack /etc/localstack/init/ready.d/init-aws.sh
 
 logs:
-	docker-compose logs -f
+	docker compose logs -f
 
 ps:
-	docker-compose ps
+	docker compose ps
 
 health:
 	@docker exec edd-postgres pg_isready -U edd >/dev/null 2>&1 && echo "postgres: ok" || echo "postgres: not ready"
