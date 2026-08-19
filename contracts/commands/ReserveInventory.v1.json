@@ -1,0 +1,16 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ReserveInventory",
+    "description": "Saga command: reserve inventory for an order. Consumed by inventory-service.",
+    "x-producer": "saga-orchestrator",
+    "x-consumers": ["inventory-service"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "productId", "quantity"],
+    "properties": {
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "quantity": { "type": "integer", "minimum": 1 }
+    },
+    "additionalProperties": false
+}

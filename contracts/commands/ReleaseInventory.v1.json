@@ -1,0 +1,14 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ReleaseInventory",
+    "description": "Saga compensation command: release a reservation after payment failure. Consumed by inventory-service.",
+    "x-producer": "saga-orchestrator",
+    "x-consumers": ["inventory-service"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId"],
+    "properties": {
+        "orderId": { "type": "string" }
+    },
+    "additionalProperties": false
+}

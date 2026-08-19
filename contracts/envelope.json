@@ -1,0 +1,17 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/SKT-3/event-driven-ddd/contracts/envelope.json",
+    "title": "EventEnvelope",
+    "description": "The only wire contract shared by all services. Every event on the bus is wrapped in this envelope. The payload is a JSON-encoded string whose structure is defined by the event schema of the same eventType and version.",
+    "type": "object",
+    "required": ["messageId", "correlationId", "eventType", "version", "payload", "occurredAt"],
+    "properties": {
+        "messageId": { "type": "string", "description": "Stable unique id. Consumers use it for idempotency." },
+        "correlationId": { "type": "string", "description": "Propagated through every service for tracing a business transaction." },
+        "eventType": { "type": "string", "description": "Name of the event, e.g. OrderPlaced." },
+        "version": { "type": "string", "description": "Schema version of the payload, e.g. 1.0." },
+        "payload": { "type": "string", "description": "JSON-encoded event payload." },
+        "occurredAt": { "type": "string", "format": "date-time" }
+    },
+    "additionalProperties": false
+}

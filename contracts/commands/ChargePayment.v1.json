@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ChargePayment",
+    "description": "Saga command: charge the payment for an order. Consumed by payment-service.",
+    "x-producer": "saga-orchestrator",
+    "x-consumers": ["payment-service"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "amount"],
+    "properties": {
+        "orderId": { "type": "string" },
+        "amount": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "additionalProperties": false
+}

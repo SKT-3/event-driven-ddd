@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "PaymentFailed",
+    "description": "Published by payment-service when a charge fails. The saga starts compensation.",
+    "x-producer": "payment-service",
+    "x-consumers": ["saga-orchestrator"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "reason"],
+    "properties": {
+        "orderId": { "type": "string" },
+        "reason": { "type": "string" }
+    },
+    "additionalProperties": false
+}

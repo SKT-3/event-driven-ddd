@@ -1,0 +1,14 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ConfirmOrder",
+    "description": "Saga command: confirm the order after successful payment. Consumed by order-service.",
+    "x-producer": "saga-orchestrator",
+    "x-consumers": ["order-service"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId"],
+    "properties": {
+        "orderId": { "type": "string", "format": "uuid" }
+    },
+    "additionalProperties": false
+}

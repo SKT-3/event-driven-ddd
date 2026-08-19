@@ -6,14 +6,17 @@ A reproducible, Docker-based portfolio project demonstrating **event-driven arch
 
 ## What it demonstrates
 
-- DDD aggregates, domain events and bounded contexts
+- **Independent bounded contexts** — each service owns its value objects, schema registry, outbox, idempotency store and database; the only shared code is the messaging envelope contract
+- DDD aggregates, domain events and anti-corruption layers in every consumer
 - Asynchronous messaging with SQS, SNS and EventBridge
 - Transactional outbox for reliable dual-write handling
 - Durable Saga orchestration with compensating actions
 - Idempotent consumers with correlation ID propagation
-- DLQ / dead-letter queue handling
-- PHPStan level 10 on every service
-- PHP-CS-Fixer linting in CI
+- Database per service (six PostgreSQL databases)
+- Documented wire contracts as JSON Schema ([`contracts/`](contracts))
+- Observability: saga state board, DLQ monitoring and a [runbook](edd-infrastructure/RUNBOOK.md)
+- Asserting end-to-end tests (happy, compensation, idempotency, DLQ depth)
+- PHPStan level 10 on every service, PHP-CS-Fixer linting in CI
 
 ## Architecture & saga flow
 
@@ -42,14 +45,17 @@ flowchart TD
 
 | Directory | Responsibility |
 |-----------|----------------|
-| [`edd-infrastructure`](edd-infrastructure) | Docker, LocalStack provisioning, databases, scripts and operational docs |
-| [`edd-shared`](edd-shared) | Shared kernel: aggregate ids, `EventEnvelope`, `SagaCommand`, `SchemaRegistry`, outbox/idempotency contracts, domain exceptions, transactions |
-| [`edd-order-service`](edd-order-service) | `Order` aggregate, `OrderPlaced` / `OrderConfirmed` / `OrderCancelled` |
-| [`edd-inventory-service`](edd-inventory-service) | `Reservation` aggregate, reserve / release |
-| [`edd-payment-service`](edd-payment-service) | `Payment` aggregate, charge / fail |
-| [`edd-saga-orchestrator`](edd-saga-orchestrator) | Durable saga state machine, compensation, command outbox |
-| [`edd-notification-service`](edd-notification-service) | SNS fan-out consumer |
-| [`edd-analytics-service`](edd-analytics-service) | EventBridge rule consumer |
+| [`contracts`](contracts) | JSON Schemas for every event and command — the only contract between services |
+| [`edd-infrastructure`](edd-infrastructure) | Docker, LocalStack provisioning, databases, e2e tests, runbook |
+| [`edd-shared`](edd-shared) | Messaging contract only: `EventEnvelope`, `MessageId`, `CorrelationId`, `DomainEventInterface`, `Json`, generic transaction infra |
+| [`edd-order-service`](edd-order-service) | `Order` aggregate + its own VOs (`OrderId`, `CustomerId`, `ProductId`, `Quantity`, `Amount`), outbox, schema registry (DB: `order_service`) |
+| [`edd-inventory-service`](edd-inventory-service) | `Reservation` aggregate + its own `ProductId`/`Quantity`, reserve / release (DB: `inventory_service`) |
+| [`edd-payment-service`](edd-payment-service) | `Payment` aggregate + its own `Amount`, charge / fail (DB: `payment_service`) |
+| [`edd-saga-orchestrator`](edd-saga-orchestrator) | Owns `SagaState`, `SagaCommand`, `SagaCommandFactory`; durable state machine and compensation (DB: `saga_orchestrator`) |
+| [`edd-notification-service`](edd-notification-service) | SNS fan-out consumer with local ACL DTO (DB: `notification_service`) |
+| [`edd-analytics-service`](edd-analytics-service) | EventBridge rule consumer with local ACL DTO (DB: `analytics_service`) |
+
+Every service is structured so it could be split into its own repository tomorrow: no service imports another service's classes. The integration contract is the event schema on the bus, not shared PHP code.
 
 ## Quick start
 
@@ -60,8 +66,7 @@ cd edd-infrastructure
 make up
 make init
 make health
-make test-happy
-make test-fail
+make test-e2e
 make phpstan
 make lint
 ```
@@ -69,11 +74,12 @@ make lint
 - `make up` starts the stack (PostgreSQL, LocalStack, PHP worker container).
 - `make init` provisions SQS, SNS, EventBridge and their rules in LocalStack.
 - `make health` checks PostgreSQL and LocalStack readiness.
-- `make test-happy` runs the full success path.
-- `make test-fail` runs the payment-failure compensation path.
+- `make test-e2e` runs the asserting end-to-end suite (happy path, compensation, idempotency, DLQ depth).
+- `make test-happy` / `make test-fail` drive the flows step by step with visible output.
+- `make saga-board` shows recent sagas and flags stuck ones.
+- `make monitor-dlqs` alarms when any DLQ depth > 0.
 - `make phpstan` runs PHPStan level 10 on every service.
-- `make lint` runs PHP-CS-Fixer in dry-run mode.
-- `make cs-fix` applies fixer changes.
+- `make lint` runs PHP-CS-Fixer in dry-run mode; `make cs-fix` applies changes.
 
 See the full operational guide in [`edd-infrastructure/README.md`](edd-infrastructure/README.md).
 
@@ -89,22 +95,30 @@ See the full operational guide in [`edd-infrastructure/README.md`](edd-infrastru
 
 ## How to test and verify
 
-### End-to-end happy path
+### End-to-end suite
 
 ```bash
 cd edd-infrastructure
-make test-happy
+make test-e2e
 ```
 
-Expected: order placed, inventory reserved, payment charged, order confirmed, notification and analytics processed, all DLQs empty.
+The runner (`edd-infrastructure/tests/e2e.php`) drives the real SQS/SNS/EventBridge flow and asserts directly in each service's database:
 
-### End-to-end failure / compensation path
+1. **Happy path** — order confirmed, reservation reserved, payment charged, saga `confirmed`, notification + analytics persisted with the propagated correlation id, outbox fully relayed.
+2. **Compensation path** — payment fails at amount ≥ 1000, reservation released, order cancelled, saga `compensated`.
+3. **Idempotency** — replaying every consumer creates zero duplicate rows.
+4. **DLQ depth** — all five DLQs empty.
+
+Exit code is non-zero if any assertion fails.
+
+### Observability
 
 ```bash
-make test-fail
+make saga-board      # saga instances + stuck detection
+make monitor-dlqs    # alarm if any DLQ depth > 0
 ```
 
-Expected: order placed, inventory reserved, payment fails, inventory released, order cancelled, saga compensated.
+See [`edd-infrastructure/RUNBOOK.md`](edd-infrastructure/RUNBOOK.md) for DLQ triage steps and the weekly review process.
 
 ### Static analysis and lint
 
@@ -124,8 +138,7 @@ The GitHub Actions pipeline (`.github/workflows/ci.yml`) builds the stack and ru
 3. `composer install` for all services
 4. `make lint`
 5. `make phpstan`
-6. `make test-happy`
-7. `make test-fail`
+6. `make test-e2e`
 
 ## Tech stack
 

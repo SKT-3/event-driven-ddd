@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "OrderPlaced",
+    "description": "Published by order-service when a customer places an order. Starts the saga.",
+    "x-producer": "order-service",
+    "x-consumers": ["saga-orchestrator", "notification-service", "analytics-service"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "customerId", "productId", "quantity", "amount"],
+    "properties": {
+        "orderId": { "type": "string", "format": "uuid" },
+        "customerId": { "type": "string" },
+        "productId": { "type": "string" },
+        "quantity": { "type": "integer", "minimum": 1 },
+        "amount": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "additionalProperties": false
+}

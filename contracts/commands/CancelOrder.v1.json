@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "CancelOrder",
+    "description": "Saga compensation command: cancel the order after a failure. Consumed by order-service.",
+    "x-producer": "saga-orchestrator",
+    "x-consumers": ["order-service"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "reason"],
+    "properties": {
+        "orderId": { "type": "string", "format": "uuid" },
+        "reason": { "type": "string" }
+    },
+    "additionalProperties": false
+}

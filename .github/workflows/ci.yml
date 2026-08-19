@@ -40,10 +40,6 @@ jobs:
         working-directory: edd-infrastructure
         run: make phpstan
 
-      - name: End-to-end happy path
+      - name: End-to-end tests (happy, compensation, idempotency, DLQ)
         working-directory: edd-infrastructure
-        run: make test-happy
-
-      - name: End-to-end failure / compensation path
-        working-directory: edd-infrastructure
-        run: make test-fail
+        run: make test-e2e

@@ -1,4 +1,4 @@
-.PHONY: up down init logs ps health test-queues test-happy test-fail phpstan lint cs-fix
+.PHONY: up down init logs ps health test-queues test-happy test-fail test-e2e phpstan lint cs-fix saga-board monitor-dlqs
 
 up:
 	docker compose up -d
@@ -27,6 +27,15 @@ test-happy:
 
 test-fail:
 	docker exec edd-php sh /workspace/edd-infrastructure/fail.sh
+
+test-e2e:
+	docker exec edd-php php /workspace/edd-infrastructure/tests/e2e.php
+
+saga-board:
+	docker exec -e DATABASE_URL=pgsql://edd:edd@postgres:5432/saga_orchestrator edd-php php /workspace/edd-saga-orchestrator/bin/console app:saga-board
+
+monitor-dlqs:
+	docker exec -e DATABASE_URL=pgsql://edd:edd@postgres:5432/saga_orchestrator edd-php php /workspace/edd-saga-orchestrator/bin/console app:monitor-dlqs
 
 phpstan:
 	docker exec edd-php /workspace/edd-order-service/vendor/bin/phpstan analyse \

@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "PaymentCharged",
+    "description": "Published by payment-service when a charge succeeds.",
+    "x-producer": "payment-service",
+    "x-consumers": ["saga-orchestrator"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "amount"],
+    "properties": {
+        "orderId": { "type": "string" },
+        "amount": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "additionalProperties": false
+}

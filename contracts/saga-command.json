@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/SKT-3/event-driven-ddd/contracts/saga-command.json",
+    "title": "SagaCommand",
+    "description": "Wire format of commands emitted by the saga orchestrator. Consuming services never import the orchestrator's classes; they parse this JSON into their own local command DTO (anti-corruption layer). Command payloads are defined in contracts/commands/.",
+    "type": "object",
+    "required": ["sagaId", "type", "payload", "correlationId"],
+    "properties": {
+        "sagaId": { "type": "string", "description": "Durable saga instance id, used to correlate replies back to the saga state." },
+        "type": { "type": "string", "enum": ["ReserveInventory", "ReleaseInventory", "ChargePayment", "ConfirmOrder", "CancelOrder"] },
+        "payload": { "type": "object", "description": "Command payload; structure defined per type in contracts/commands/." },
+        "correlationId": { "type": "string" }
+    },
+    "additionalProperties": false
+}

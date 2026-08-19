@@ -1,0 +1,17 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "InventoryReserved",
+    "description": "Published by inventory-service when a reservation succeeds.",
+    "x-producer": "inventory-service",
+    "x-consumers": ["saga-orchestrator"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "productId", "quantity", "reservationId"],
+    "properties": {
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "quantity": { "type": "integer", "minimum": 1 },
+        "reservationId": { "type": "string", "format": "uuid" }
+    },
+    "additionalProperties": false
+}

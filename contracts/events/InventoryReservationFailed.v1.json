@@ -1,0 +1,17 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "InventoryReservationFailed",
+    "description": "Published by inventory-service when a reservation cannot be made. The saga cancels the order.",
+    "x-producer": "inventory-service",
+    "x-consumers": ["saga-orchestrator"],
+    "x-version": "1.0",
+    "type": "object",
+    "required": ["orderId", "productId", "quantity", "reason"],
+    "properties": {
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "reason": { "type": "string" }
+    },
+    "additionalProperties": false
+}
